@@ -839,14 +839,17 @@
       flex-shrink: 0;
     }
 
-    /* ================= 全屏高清看图灯箱（Lightbox） ================= */
+    /* ================= 全屏高清看图灯箱（三主题流光氛围 + 丝滑跟手滑动切换特效） ================= */
     #photo-lightbox {
       position: fixed;
       inset: 0;
       z-index: 95;
-      background: rgba(3, 5, 14, 0.94);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      background:
+        radial-gradient(ellipse 85% 48% at 18% 12%, rgba(243, 210, 142, 0.22), transparent 62%),
+        radial-gradient(ellipse 80% 48% at 84% 88%, rgba(244, 151, 182, 0.2), transparent 64%),
+        radial-gradient(circle at 50% 50%, rgba(16, 22, 48, 0.86), rgba(4, 7, 18, 0.96) 80%);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -855,7 +858,47 @@
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
-      transition: opacity 0.28s ease, visibility 0.28s ease;
+      overflow: hidden;
+      transition: opacity 0.32s ease, visibility 0.32s ease;
+    }
+    body[data-theme="christmas-snow"] #photo-lightbox {
+      background:
+        radial-gradient(ellipse 82% 46% at 20% 14%, rgba(248, 218, 149, 0.24), transparent 62%),
+        radial-gradient(ellipse 82% 52% at 82% 86%, rgba(212, 66, 90, 0.26), transparent 64%),
+        radial-gradient(circle at 50% 50%, rgba(12, 34, 28, 0.88), rgba(5, 14, 13, 0.96) 82%);
+    }
+    body[data-theme="aurora-dream"] #photo-lightbox {
+      background:
+        radial-gradient(ellipse 85% 48% at 18% 16%, rgba(102, 242, 224, 0.24), transparent 62%),
+        radial-gradient(ellipse 85% 50% at 84% 84%, rgba(216, 118, 240, 0.24), transparent 64%),
+        radial-gradient(circle at 50% 50%, rgba(14, 22, 54, 0.88), rgba(4, 7, 20, 0.96) 82%);
+    }
+    /* 四周缓慢呼吸的浪漫氛围装饰光带 */
+    #photo-lightbox::before {
+      content: "";
+      position: absolute;
+      inset: -12%;
+      background:
+        radial-gradient(circle at 24% 28%, var(--accent-soft), transparent 42%),
+        radial-gradient(circle at 76% 74%, var(--accent-soft), transparent 44%);
+      filter: blur(34px);
+      opacity: 0.72;
+      animation: lbAmbientFloat 9s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+    /* 精致细微主题内框线（画廊质感） */
+    #photo-lightbox::after {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      border-radius: 22px;
+      border: 1px solid var(--line);
+      opacity: 0.45;
+      pointer-events: none;
+    }
+    @keyframes lbAmbientFloat {
+      0% { transform: translate3d(-3%, -2%, 0) scale(1); opacity: 0.58; }
+      100% { transform: translate3d(3%, 3%, 0) scale(1.08); opacity: 0.86; }
     }
     #photo-lightbox.open {
       opacity: 1;
@@ -864,59 +907,81 @@
     }
     .lb-top {
       position: absolute;
-      top: max(14px, env(safe-area-inset-top));
-      left: 16px;
-      right: 16px;
+      top: max(18px, env(safe-area-inset-top));
+      left: 20px;
+      right: 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      z-index: 5;
+      z-index: 8;
     }
     .lb-count {
       font-family: "Georgia", serif;
       font-size: 13px;
       letter-spacing: 2px;
       color: var(--accent);
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(10, 14, 30, 0.55);
       border: 1px solid var(--line);
-      padding: 5px 12px;
+      box-shadow: 0 4px 16px var(--accent-soft);
+      padding: 5px 14px;
       border-radius: 999px;
+      backdrop-filter: blur(10px);
     }
     .lb-close {
       width: 38px;
       height: 38px;
       border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      background: rgba(255, 255, 255, 0.1);
-      color: #fff;
+      border: 1px solid var(--line);
+      background: rgba(10, 14, 30, 0.58);
+      color: var(--accent);
       font-size: 20px;
       line-height: 1;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
+      backdrop-filter: blur(10px);
+      transition: transform 0.2s, background 0.2s;
     }
+    .lb-close:active { transform: scale(0.9); background: var(--accent-soft); }
     .lb-stage {
       width: 100%;
       max-width: 92vw;
-      max-height: 74vh;
+      height: 70vh;
       display: flex;
       align-items: center;
       justify-content: center;
       position: relative;
+      z-index: 4;
+      perspective: 1100px;
+    }
+    .lb-frame {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
+      max-height: 100%;
+      will-change: transform, opacity;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+    }
+    .lb-frame.dragging {
+      transition: none !important;
     }
     .lb-img {
-      max-width: 100%;
-      max-height: 74vh;
+      max-width: 86vw;
+      max-height: 68vh;
       width: auto;
       height: auto;
       object-fit: contain;
-      border-radius: 12px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.14);
-      transform: scale(0.94);
-      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      border-radius: 14px;
+      box-shadow:
+        0 22px 64px rgba(0, 0, 0, 0.72),
+        0 0 36px var(--accent-soft),
+        0 0 0 1.5px var(--line);
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
     }
-    #photo-lightbox.open .lb-img { transform: scale(1); }
     .lb-nav {
       position: absolute;
       top: 50%;
@@ -924,40 +989,70 @@
       width: 40px;
       height: 40px;
       border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      background: rgba(8, 12, 26, 0.65);
-      color: #fff;
+      border: 1px solid var(--line);
+      background: rgba(10, 14, 30, 0.58);
+      color: var(--accent);
       font-size: 22px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 6;
+      z-index: 7;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+      transition: transform 0.2s, background 0.2s;
     }
-    .lb-nav.prev { left: 6px; }
-    .lb-nav.next { right: 6px; }
+    .lb-nav:active { transform: translateY(-50%) scale(0.9); background: var(--accent-soft); }
+    .lb-nav.prev { left: 4px; }
+    .lb-nav.next { right: 4px; }
     .lb-footer {
-      margin-top: 16px;
+      position: relative;
+      z-index: 6;
+      margin-top: 12px;
       text-align: center;
-      max-width: 88vw;
+      max-width: 86vw;
     }
     .lb-caption {
-      font-size: 16px;
+      font-size: 16.5px;
       font-weight: 600;
-      color: #fffaf0;
-      letter-spacing: 0.8px;
+      color: var(--text);
+      letter-spacing: 1px;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
       margin-bottom: 4px;
+      transition: opacity 0.25s ease;
     }
     .lb-date {
       font-family: "Georgia", serif;
       font-size: 12px;
       color: var(--accent);
-      opacity: 0.88;
+      letter-spacing: 1.5px;
+      opacity: 0.92;
+    }
+    .lb-dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .lb-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.26);
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+    .lb-dot.active {
+      width: 22px;
+      background: var(--btn-bg);
+      box-shadow: 0 0 10px var(--accent-soft);
     }
     .lb-tip {
       margin-top: 8px;
       font-size: 11px;
-      color: rgba(255, 255, 255, 0.45);
+      color: var(--muted);
+      opacity: 0.72;
     }
 
     .polaroid-card.is-front { z-index: 4; transform: translate3d(0, 0, 0) rotate(-1deg); opacity: 1; }
@@ -1304,7 +1399,7 @@
 
   <audio id="custom-audio" loop preload="metadata" style="display:none;"></audio>
 
-  <!-- 全屏高清看图灯箱（支持 9:16 竖图/横图完整全屏查看与左右切换） -->
+  <!-- 全屏高清看图灯箱（主题氛围背景 + 丝滑跟手滑动切换特效） -->
   <div id="photo-lightbox" role="dialog" aria-modal="true" aria-label="全屏照片预览">
     <div class="lb-top">
       <div id="lb-count" class="lb-count">01 / 04</div>
@@ -1312,12 +1407,15 @@
     </div>
     <div class="lb-stage">
       <button id="lb-prev" class="lb-nav prev" aria-label="上一张">‹</button>
-      <img id="lb-img" class="lb-img" alt="完整高清照片" />
+      <div id="lb-frame" class="lb-frame">
+        <img id="lb-img" class="lb-img" alt="完整高清照片" />
+      </div>
       <button id="lb-next" class="lb-nav next" aria-label="下一张">›</button>
     </div>
     <div class="lb-footer">
       <div id="lb-caption" class="lb-caption"></div>
       <div id="lb-date" class="lb-date"></div>
+      <div id="lb-dots" class="lb-dots"></div>
       <div class="lb-tip">左右滑动切换 · 轻点空白或右上角关闭</div>
     </div>
   </div>
@@ -3045,16 +3143,33 @@
     const resolvedPhotos = [];
 
     const lbEl = document.getElementById("photo-lightbox");
+    const lbFrame = document.getElementById("lb-frame");
     const lbImg = document.getElementById("lb-img");
     const lbCount = document.getElementById("lb-count");
     const lbCap = document.getElementById("lb-caption");
     const lbDate = document.getElementById("lb-date");
+    const lbDots = document.getElementById("lb-dots");
     const lbPrev = document.getElementById("lb-prev");
     const lbNext = document.getElementById("lb-next");
     let lbOpen = false;
     let lbIdx = 0;
+    let lbAnimating = false;
 
-    function renderLightbox(idx) {
+    function buildLightboxDots() {
+      lbDots.innerHTML = "";
+      if (resolvedPhotos.length <= 1 || resolvedPhotos.length > 12) return;
+      resolvedPhotos.forEach((_, i) => {
+        const d = document.createElement("span");
+        d.className = "lb-dot" + (i === lbIdx ? " active" : "");
+        d.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (i !== lbIdx) slideLightboxTo(i, i > lbIdx ? 1 : -1);
+        });
+        lbDots.appendChild(d);
+      });
+    }
+
+    function updateLightboxContent(idx) {
       if (!resolvedPhotos.length) return;
       lbIdx = (idx + resolvedPhotos.length) % resolvedPhotos.length;
       const item = resolvedPhotos[lbIdx];
@@ -3065,18 +3180,55 @@
       const multi = resolvedPhotos.length > 1;
       lbPrev.style.display = multi ? "flex" : "none";
       lbNext.style.display = multi ? "flex" : "none";
+      lbDots.querySelectorAll(".lb-dot").forEach((d, i) => d.classList.toggle("active", i === lbIdx));
+    }
+
+    // 丝滑 3D 定向滑出 + 另一侧弹性滑入切换特效
+    function slideLightboxTo(targetIdx, dir) {
+      if (lbAnimating || resolvedPhotos.length <= 1) return;
+      lbAnimating = true;
+      const outX = dir > 0 ? "-58%" : "58%";
+      const outRot = dir > 0 ? "-7deg" : "7deg";
+      const inX = dir > 0 ? "48%" : "-48%";
+      const inRot = dir > 0 ? "6deg" : "-6deg";
+
+      lbFrame.classList.remove("dragging");
+      lbFrame.style.transform = `translate3d(${outX}, 0, -60px) rotate(${outRot}) scale(0.9)`;
+      lbFrame.style.opacity = "0";
+      lbCap.style.opacity = "0";
+
+      setTimeout(() => {
+        updateLightboxContent(targetIdx);
+        lbFrame.classList.add("dragging");
+        lbFrame.style.transform = `translate3d(${inX}, 0, -40px) rotate(${inRot}) scale(0.92)`;
+        lbFrame.style.opacity = "0";
+        void lbFrame.offsetWidth;
+        lbFrame.classList.remove("dragging");
+        lbFrame.style.transform = "translate3d(0, 0, 0) rotate(0deg) scale(1)";
+        lbFrame.style.opacity = "1";
+        lbCap.style.opacity = "1";
+        setTimeout(() => { lbAnimating = false; }, 320);
+      }, 210);
     }
 
     function openLightbox(idx) {
-      renderLightbox(idx);
+      lbIdx = idx;
+      buildLightboxDots();
+      updateLightboxContent(idx);
+      lbFrame.classList.add("dragging");
+      lbFrame.style.transform = "translate3d(0, 14px, 0) scale(0.92)";
+      lbFrame.style.opacity = "0";
       lbOpen = true;
       lbEl.classList.add("open");
+      void lbFrame.offsetWidth;
+      lbFrame.classList.remove("dragging");
+      lbFrame.style.transform = "translate3d(0, 0, 0) scale(1)";
+      lbFrame.style.opacity = "1";
     }
 
     function closeLightbox() {
       lbOpen = false;
       lbEl.classList.remove("open");
-      // 同步把底下的拍立得也切到全屏里最后看的那张
       if (deckEls.length > 0 && lbIdx !== deckIdx) {
         deckIdx = lbIdx;
         if (typeof updateDeckClasses === "function") updateDeckClasses();
@@ -3084,16 +3236,41 @@
     }
 
     document.getElementById("lb-close").addEventListener("click", (e) => { e.stopPropagation(); closeLightbox(); });
-    lbPrev.addEventListener("click", (e) => { e.stopPropagation(); renderLightbox(lbIdx - 1); });
-    lbNext.addEventListener("click", (e) => { e.stopPropagation(); renderLightbox(lbIdx + 1); });
+    lbPrev.addEventListener("click", (e) => { e.stopPropagation(); slideLightboxTo(lbIdx - 1, -1); });
+    lbNext.addEventListener("click", (e) => { e.stopPropagation(); slideLightboxTo(lbIdx + 1, 1); });
     lbEl.addEventListener("click", (e) => {
-      if (!e.target.closest(".lb-img, .lb-nav, .lb-close")) closeLightbox();
+      if (!e.target.closest(".lb-img, .lb-nav, .lb-close, .lb-dot")) closeLightbox();
     });
-    let lbTouchX = 0;
-    lbEl.addEventListener("touchstart", (e) => { lbTouchX = e.touches[0].clientX; }, { passive: true });
-    lbEl.addEventListener("touchend", (e) => {
-      const dx = e.changedTouches[0].clientX - lbTouchX;
-      if (Math.abs(dx) > 40 && resolvedPhotos.length > 1) renderLightbox(lbIdx + (dx < 0 ? 1 : -1));
+
+    // 实时跟手左右拖拽滑动（支持手机触摸与鼠标拖拽，松手丝滑回弹或切图！）
+    let lbDragStartX = 0, lbDragDx = 0, lbIsDragging = false;
+    lbEl.addEventListener("touchstart", (e) => {
+      if (lbAnimating || resolvedPhotos.length <= 1) return;
+      lbIsDragging = true;
+      lbDragStartX = e.touches[0].clientX;
+      lbDragDx = 0;
+      lbFrame.classList.add("dragging");
+    }, { passive: true });
+    lbEl.addEventListener("touchmove", (e) => {
+      if (!lbIsDragging) return;
+      lbDragDx = e.touches[0].clientX - lbDragStartX;
+      const rot = Math.max(-10, Math.min(10, lbDragDx * 0.04));
+      const scale = Math.max(0.88, 1 - Math.abs(lbDragDx) / 1400);
+      const op = Math.max(0.42, 1 - Math.abs(lbDragDx) / 420);
+      lbFrame.style.transform = `translate3d(${lbDragDx}px, 0, 0) rotate(${rot}deg) scale(${scale})`;
+      lbFrame.style.opacity = String(op);
+    }, { passive: true });
+    lbEl.addEventListener("touchend", () => {
+      if (!lbIsDragging) return;
+      lbIsDragging = false;
+      if (Math.abs(lbDragDx) > 52) {
+        slideLightboxTo(lbIdx + (lbDragDx < 0 ? 1 : -1), lbDragDx < 0 ? 1 : -1);
+      } else {
+        lbFrame.classList.remove("dragging");
+        lbFrame.style.transform = "translate3d(0, 0, 0) rotate(0deg) scale(1)";
+        lbFrame.style.opacity = "1";
+      }
+      lbDragDx = 0;
     }, { passive: true });
 
     let updateDeckClasses = null;
