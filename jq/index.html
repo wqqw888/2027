@@ -752,6 +752,8 @@
       transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
       cursor: pointer;
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
     .polaroid-tape {
       position: absolute;
@@ -775,6 +777,9 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
     .polaroid-bg-blur {
       position: absolute;
@@ -798,6 +803,11 @@
       display: block;
       pointer-events: none;
       filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.5));
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      -webkit-touch-callout: none;
+    }
+    .polaroid-card.is-live-playing .deck-live-video {
+      transform: scale(1.028);
     }
     .zoom-badge {
       position: absolute;
@@ -815,12 +825,12 @@
       -webkit-backdrop-filter: blur(6px);
       pointer-events: none;
     }
-    /* 苹果/小红书同款 LIVE 实况动态徽标 */
+    /* 苹果/小红书同款 LIVE 实况动态徽标（支持点击随时重播） */
     .live-badge {
       position: absolute;
       left: 8px;
       top: 8px;
-      z-index: 3;
+      z-index: 4;
       display: inline-flex;
       align-items: center;
       gap: 4px;
@@ -830,24 +840,39 @@
       color: #fffdf5;
       background: rgba(10, 14, 28, 0.62);
       border: 1px solid rgba(243, 210, 142, 0.52);
-      padding: 3px 8px;
+      padding: 4px 9px;
       border-radius: 999px;
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      pointer-events: none;
+      pointer-events: auto;
+      cursor: pointer;
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      transition: transform 0.22s ease, background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .live-badge:active { transform: scale(0.92); }
+    .polaroid-card.is-live-playing .live-badge {
+      background: rgba(243, 210, 142, 0.24);
+      border-color: var(--accent);
+      box-shadow: 0 0 14px var(--accent-soft);
     }
     .live-dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
       border: 1.5px solid var(--accent);
-      box-shadow: 0 0 6px var(--accent);
-      animation: livePulse 1.8s ease-in-out infinite;
+      box-shadow: 0 0 4px var(--accent);
+      opacity: 0.85;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+    .polaroid-card.is-live-playing .live-dot,
+    .lb-live-pill.playing .live-dot {
+      opacity: 1;
+      box-shadow: 0 0 8px var(--accent);
+      animation: livePulse 1.15s ease-in-out infinite;
     }
     @keyframes livePulse {
-      0%, 100% { transform: scale(0.92); opacity: 0.8; }
-      50% { transform: scale(1.22); opacity: 1; }
+      0%, 100% { transform: scale(0.88); opacity: 0.78; }
+      50% { transform: scale(1.28); opacity: 1; }
     }
     .polaroid-foot {
       margin-top: 11px;
@@ -979,8 +1004,16 @@
       padding: 5px 11px;
       border-radius: 999px;
       backdrop-filter: blur(10px);
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.25s ease, box-shadow 0.25s ease;
     }
+    .lb-live-pill:active { transform: scale(0.92); }
     .lb-live-pill.show { display: inline-flex; }
+    .lb-live-pill.playing {
+      background: rgba(243, 210, 142, 0.22);
+      border-color: var(--accent);
+      box-shadow: 0 0 16px var(--accent-soft);
+    }
     .lb-sound-btn {
       display: none;
       align-items: center;
@@ -1052,8 +1085,14 @@
         0 0 0 1.5px var(--line);
       display: block;
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
       -webkit-user-drag: none;
       background: #060914;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .lb-frame.is-live-playing .lb-video {
+      transform: scale(1.022);
     }
     .lb-video { display: none; }
     .lb-nav {
@@ -1437,7 +1476,7 @@
       <div id="polaroid-deck" class="polaroid-deck-wrap"></div>
       <div class="deck-controls">
         <button id="deck-prev" class="deck-nav" aria-label="上一张">‹</button>
-        <span class="deck-hint">轻点照片全屏看原图 · 左右滑或点箭头切下一张</span>
+        <span id="deck-hint" class="deck-hint">轻点照片全屏看原图 · 左右滑或点箭头切下一张</span>
         <button id="deck-next" class="deck-nav" aria-label="下一张">›</button>
       </div>
     </section>
@@ -1489,7 +1528,7 @@
       <button id="lb-prev" class="lb-nav prev" aria-label="上一张">‹</button>
       <div id="lb-frame" class="lb-frame">
         <img id="lb-img" class="lb-img" alt="完整高清照片" />
-        <video id="lb-video" class="lb-video" playsinline webkit-playsinline x5-playsinline loop muted autoplay preload="metadata"></video>
+        <video id="lb-video" class="lb-video" playsinline webkit-playsinline x5-playsinline muted preload="auto"></video>
       </div>
       <button id="lb-next" class="lb-nav next" aria-label="下一张">›</button>
     </div>
@@ -1497,7 +1536,7 @@
       <div id="lb-caption" class="lb-caption"></div>
       <div id="lb-date" class="lb-date"></div>
       <div id="lb-dots" class="lb-dots"></div>
-      <div class="lb-tip">左右滑动切换 · 轻点空白或右上角关闭</div>
+      <div id="lb-tip" class="lb-tip">左右滑动切换 · 轻点空白或右上角关闭</div>
     </div>
   </div>
 
@@ -3242,12 +3281,20 @@
     const lbCap = document.getElementById("lb-caption");
     const lbDate = document.getElementById("lb-date");
     const lbDots = document.getElementById("lb-dots");
+    const lbTip = document.getElementById("lb-tip");
+    const deckHint = document.getElementById("deck-hint");
     const lbPrev = document.getElementById("lb-prev");
     const lbNext = document.getElementById("lb-next");
     let lbOpen = false;
     let lbIdx = 0;
     let lbAnimating = false;
     let bgmPausedByLive = false;
+    let albumSeen = false;
+
+    function syncLbLiveUI(playing) {
+      lbFrame.classList.toggle("is-live-playing", !!playing);
+      lbLivePill.classList.toggle("playing", !!playing);
+    }
 
     function restoreBgmFromLive() {
       lbVideo.muted = true;
@@ -3259,17 +3306,57 @@
       }
     }
 
-    lbSoundBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (lbVideo.muted) {
+    // 苹果实况同款：灯箱切到实况时从头播 1 遍然后定格，点 LIVE/长按/点原声随时重播 1 遍
+    function playLightboxLiveOnce(withSound) {
+      const item = resolvedPhotos[lbIdx];
+      if (!item || !item.isLive) return;
+      lbVideo.loop = false;
+      if (withSound) {
         if (musicBtn.classList.contains("playing")) {
           bgmPausedByLive = true;
           stopAudio();
         }
         lbVideo.muted = false;
-        lbVideo.play().catch(() => {});
         lbSoundBtn.classList.add("unmuted");
         lbSoundBtn.textContent = "🔊 正在播原声";
+      } else {
+        lbVideo.muted = true;
+      }
+      const startPlay = () => {
+        try { lbVideo.currentTime = 0; } catch (_) {}
+        syncLbLiveUI(true);
+        const p = lbVideo.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => { syncLbLiveUI(false); });
+        }
+      };
+      if (lbVideo.readyState >= 2) {
+        startPlay();
+      } else {
+        lbVideo.addEventListener("loadeddata", () => {
+          if (lbOpen && resolvedPhotos[lbIdx] === item && lbVideo.paused && !lbVideo.ended) startPlay();
+        }, { once: true });
+        startPlay();
+      }
+    }
+
+    lbVideo.addEventListener("ended", () => {
+      syncLbLiveUI(false);
+      // 播完 1 遍自然定格在结束帧；若刚刚开启了实况原声则自动恢复背景音乐
+      if (!lbVideo.muted) {
+        restoreBgmFromLive();
+      }
+    });
+
+    lbLivePill.addEventListener("click", (e) => {
+      e.stopPropagation();
+      playLightboxLiveOnce(!lbVideo.muted);
+    });
+
+    lbSoundBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (lbVideo.muted) {
+        playLightboxLiveOnce(true);
       } else {
         restoreBgmFromLive();
       }
@@ -3292,18 +3379,20 @@
     function updateLightboxContent(idx) {
       if (!resolvedPhotos.length) return;
       restoreBgmFromLive();
+      syncLbLiveUI(false);
       lbIdx = (idx + resolvedPhotos.length) % resolvedPhotos.length;
       const item = resolvedPhotos[lbIdx];
       if (item.isLive) {
         lbImg.style.display = "none";
         lbVideo.style.display = "block";
+        lbVideo.loop = false;
         if (item.poster) lbVideo.poster = item.poster; else lbVideo.removeAttribute("poster");
         lbVideo.src = item.url;
         lbVideo.muted = true;
-        lbVideo.currentTime = 0;
-        lbVideo.play().catch(() => {});
         lbLivePill.classList.add("show");
         lbSoundBtn.classList.add("show");
+        if (lbTip) lbTip.textContent = "翻到自动播 1 遍定格 · 长按画面或点 LIVE 重播";
+        playLightboxLiveOnce(false);
       } else {
         lbVideo.pause();
         lbVideo.removeAttribute("src");
@@ -3312,6 +3401,7 @@
         lbImg.src = item.url;
         lbLivePill.classList.remove("show");
         lbSoundBtn.classList.remove("show");
+        if (lbTip) lbTip.textContent = "左右滑动切换 · 轻点空白或右上角关闭";
       }
       lbCount.textContent = `${String(lbIdx + 1).padStart(2, "0")} / ${String(resolvedPhotos.length).padStart(2, "0")}`;
       lbCap.textContent = item.caption || "珍藏的一刻";
@@ -3332,6 +3422,8 @@
       const inRot = dir > 0 ? "6deg" : "-6deg";
 
       lbFrame.classList.remove("dragging");
+      lbVideo.pause();
+      syncLbLiveUI(false);
       lbFrame.style.transform = `translate3d(${outX}, 0, -60px) rotate(${outRot}) scale(0.9)`;
       lbFrame.style.opacity = "0";
       lbCap.style.opacity = "0";
@@ -3351,13 +3443,15 @@
     }
 
     function openLightbox(idx) {
+      // 打开全屏前暂停拍立得卡上的实况，避免前后台双播
+      deckEls.forEach(el => stopDeckLive(el, false));
       lbIdx = idx;
       buildLightboxDots();
+      lbOpen = true;
       updateLightboxContent(idx);
       lbFrame.classList.add("dragging");
       lbFrame.style.transform = "translate3d(0, 14px, 0) scale(0.92)";
       lbFrame.style.opacity = "0";
-      lbOpen = true;
       lbEl.classList.add("open");
       void lbFrame.offsetWidth;
       lbFrame.classList.remove("dragging");
@@ -3367,12 +3461,13 @@
 
     function closeLightbox() {
       restoreBgmFromLive();
+      syncLbLiveUI(false);
       lbVideo.pause();
       lbOpen = false;
       lbEl.classList.remove("open");
       if (deckEls.length > 0 && lbIdx !== deckIdx) {
         deckIdx = lbIdx;
-        if (typeof updateDeckClasses === "function") updateDeckClasses();
+        if (typeof updateDeckClasses === "function") updateDeckClasses(false);
       }
     }
 
@@ -3380,11 +3475,32 @@
     lbPrev.addEventListener("click", (e) => { e.stopPropagation(); slideLightboxTo(lbIdx - 1, -1); });
     lbNext.addEventListener("click", (e) => { e.stopPropagation(); slideLightboxTo(lbIdx + 1, 1); });
     lbEl.addEventListener("click", (e) => {
-      if (!e.target.closest(".lb-img, .lb-video, .lb-nav, .lb-close, .lb-dot, .lb-sound-btn")) closeLightbox();
+      if (!e.target.closest(".lb-img, .lb-video, .lb-nav, .lb-close, .lb-dot, .lb-sound-btn, .lb-live-pill")) closeLightbox();
+    });
+    lbFrame.addEventListener("contextmenu", (e) => {
+      if (resolvedPhotos[lbIdx] && resolvedPhotos[lbIdx].isLive) e.preventDefault();
     });
 
-    // 实时跟手左右拖拽滑动（支持手机触摸与鼠标拖拽，松手丝滑回弹或切图！）
+    // 灯箱长按重播实况 + 实时跟手左右拖拽滑动（两者互不冲突！）
     let lbDragStartX = 0, lbDragDx = 0, lbIsDragging = false;
+    let lbHoldTimer = null;
+    function clearLbHold() {
+      if (lbHoldTimer) { clearTimeout(lbHoldTimer); lbHoldTimer = null; }
+    }
+    lbFrame.addEventListener("pointerdown", (e) => {
+      if (!lbOpen || !(resolvedPhotos[lbIdx] && resolvedPhotos[lbIdx].isLive)) return;
+      clearLbHold();
+      lbHoldTimer = setTimeout(() => {
+        lbHoldTimer = null;
+        if (Math.abs(lbDragDx) < 10 && lbOpen) {
+          if (navigator.vibrate) try { navigator.vibrate(14); } catch (_) {}
+          playLightboxLiveOnce(!lbVideo.muted);
+        }
+      }, 320);
+    });
+    lbFrame.addEventListener("pointerup", clearLbHold);
+    lbFrame.addEventListener("pointercancel", clearLbHold);
+
     lbEl.addEventListener("touchstart", (e) => {
       if (lbAnimating || resolvedPhotos.length <= 1) return;
       lbIsDragging = true;
@@ -3395,6 +3511,7 @@
     lbEl.addEventListener("touchmove", (e) => {
       if (!lbIsDragging) return;
       lbDragDx = e.touches[0].clientX - lbDragStartX;
+      if (Math.abs(lbDragDx) > 10) clearLbHold();
       const rot = Math.max(-10, Math.min(10, lbDragDx * 0.04));
       const scale = Math.max(0.88, 1 - Math.abs(lbDragDx) / 1400);
       const op = Math.max(0.42, 1 - Math.abs(lbDragDx) / 420);
@@ -3402,6 +3519,7 @@
       lbFrame.style.opacity = String(op);
     }, { passive: true });
     lbEl.addEventListener("touchend", () => {
+      clearLbHold();
       if (!lbIsDragging) return;
       lbIsDragging = false;
       if (Math.abs(lbDragDx) > 52) {
@@ -3415,6 +3533,41 @@
     }, { passive: true });
 
     let updateDeckClasses = null;
+
+    function stopDeckLive(cardEl, resetToStart) {
+      if (!cardEl) return;
+      cardEl.classList.remove("is-live-playing");
+      const vid = cardEl.querySelector(".deck-live-video");
+      if (!vid) return;
+      try { vid.pause(); } catch (_) {}
+      if (resetToStart) {
+        try { vid.currentTime = 0; } catch (_) {}
+      }
+    }
+
+    function playDeckLiveOnce(cardEl) {
+      if (!cardEl) return;
+      const vid = cardEl.querySelector(".deck-live-video");
+      if (!vid) return;
+      vid.loop = false;
+      vid.muted = true;
+      const runPlay = () => {
+        try { vid.currentTime = 0; } catch (_) {}
+        cardEl.classList.add("is-live-playing");
+        const p = vid.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => { cardEl.classList.remove("is-live-playing"); });
+        }
+      };
+      if (vid.readyState >= 2) {
+        runPlay();
+      } else {
+        vid.addEventListener("loadeddata", () => {
+          if (cardEl.classList.contains("is-front") && !lbOpen && vid.paused && !vid.ended) runPlay();
+        }, { once: true });
+        runPlay();
+      }
+    }
 
     if (photos.length === 0) {
       albumCard.style.display = "none";
@@ -3431,8 +3584,8 @@
         const mediaHtml = isLive
           ? `
             ${poster ? `<img class="polaroid-bg-blur" src="${poster}" alt="" aria-hidden="true" />` : ""}
-            <video class="polaroid-main-img deck-live-video" src="${src}" ${poster ? `poster="${poster}"` : ""} autoplay loop muted playsinline webkit-playsinline x5-playsinline preload="metadata"></video>
-            <span class="live-badge"><span class="live-dot"></span>LIVE</span>
+            <video class="polaroid-main-img deck-live-video" src="${src}" ${poster ? `poster="${poster}"` : ""} muted playsinline webkit-playsinline x5-playsinline preload="auto"></video>
+            <span class="live-badge" title="点击重播实况"><span class="live-dot"></span>LIVE</span>
             <span class="zoom-badge">🔍 全屏实况</span>
           `
           : `
@@ -3449,11 +3602,55 @@
             <div class="polaroid-dt">${esc(p.date || "2026")}</div>
           </div>
         `;
-        // 轻点当前正面的拍立得照片：全屏打开完整高清大图/实况（避免和左右滑动冲突）
-        let cardDownX = 0, cardDownY = 0;
-        card.addEventListener("pointerdown", (e) => { cardDownX = e.clientX; cardDownY = e.clientY; });
+
+        if (isLive) {
+          const vid = card.querySelector(".deck-live-video");
+          const badge = card.querySelector(".live-badge");
+          if (vid) {
+            vid.addEventListener("ended", () => {
+              // 播完 1 遍自然定格，取消动效高亮
+              card.classList.remove("is-live-playing");
+            });
+          }
+          if (badge) {
+            badge.addEventListener("click", (e) => {
+              e.stopPropagation();
+              if (idx === deckIdx) playDeckLiveOnce(card);
+            });
+          }
+          card.addEventListener("contextmenu", (e) => e.preventDefault());
+        }
+
+        // 短按打开全屏高清灯箱；实况照片长按 320ms 原地重播 1 遍（互不冲突、防滑屏误触）
+        let cardDownX = 0, cardDownY = 0, longPressTimer = null, longPressTriggered = false;
+        const cancelLongPress = () => {
+          if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
+        };
+        card.addEventListener("pointerdown", (e) => {
+          cardDownX = e.clientX;
+          cardDownY = e.clientY;
+          longPressTriggered = false;
+          cancelLongPress();
+          if (isLive && idx === deckIdx && !e.target.closest(".live-badge")) {
+            longPressTimer = setTimeout(() => {
+              longPressTimer = null;
+              longPressTriggered = true;
+              if (navigator.vibrate) try { navigator.vibrate(14); } catch (_) {}
+              playDeckLiveOnce(card);
+            }, 320);
+          }
+        });
+        card.addEventListener("pointermove", (e) => {
+          if (longPressTimer && Math.hypot(e.clientX - cardDownX, e.clientY - cardDownY) > 10) {
+            cancelLongPress();
+          }
+        });
+        card.addEventListener("pointerup", cancelLongPress);
+        card.addEventListener("pointercancel", cancelLongPress);
         card.addEventListener("click", (e) => {
           e.stopPropagation();
+          if (e.target.closest(".live-badge")) return;
+          if (longPressTriggered) { longPressTriggered = false; return; }
           if (Math.hypot(e.clientX - cardDownX, e.clientY - cardDownY) > 12) return;
           if (idx === deckIdx) openLightbox(idx);
         });
@@ -3461,7 +3658,7 @@
         deckEls.push(card);
       });
 
-      updateDeckClasses = function () {
+      updateDeckClasses = function (autoPlayFront = false) {
         const n = deckEls.length;
         deckEls.forEach((el, i) => {
           el.classList.remove("is-front", "is-next", "is-third", "is-back", "fly-out");
@@ -3471,25 +3668,32 @@
           else if (rel === 2) el.classList.add("is-third");
           else el.classList.add("is-back");
 
-          // 智能播放管理：仅当前正面的实况卡播放，背面的自动暂停省电不卡顿
-          const vid = el.querySelector(".deck-live-video");
-          if (vid) {
-            if (rel === 0) vid.play().catch(() => {});
-            else vid.pause();
+          // 苹果实况逻辑：背面卡片暂停并归零；翻到正面卡时完整播 1 遍实况后优雅定住！
+          if (rel !== 0) {
+            stopDeckLive(el, true);
+          } else if (autoPlayFront && !lbOpen) {
+            playDeckLiveOnce(el);
           }
         });
         document.getElementById("album-idx").textContent = `${String(deckIdx + 1).padStart(2, "0")} / ${String(n).padStart(2, "0")}`;
+        if (deckHint && resolvedPhotos[deckIdx]) {
+          deckHint.textContent = resolvedPhotos[deckIdx].isLive
+            ? "翻到自动播 1 遍定格 · 长按或点 LIVE 重播 · 轻点全屏"
+            : "轻点照片全屏看原图 · 左右滑或点箭头切下一张";
+        }
       };
 
       let deckBusy = false;
       function turnDeck(dir) {
         if (deckBusy || deckEls.length <= 1) return;
         deckBusy = true;
+        albumSeen = true;
         const curEl = deckEls[deckIdx];
+        stopDeckLive(curEl, false);
         if (dir > 0) curEl.classList.add("fly-out");
         setTimeout(() => {
           deckIdx = (deckIdx + dir + deckEls.length) % deckEls.length;
-          updateDeckClasses();
+          updateDeckClasses(true);
           deckBusy = false;
         }, dir > 0 ? 320 : 60);
       }
@@ -3503,7 +3707,8 @@
         if (Math.abs(dx) > 36) turnDeck(dx < 0 ? 1 : -1);
       }, { passive: true });
 
-      updateDeckClasses();
+      // 初始先摆好牌堆但不偷播，等用户启封信封滑到相册看到第一张时再自动播 1 遍并定住！
+      updateDeckClasses(false);
     }
 
     // 实时倒计时
@@ -3715,6 +3920,19 @@
           io.observe(letterSec);
         } else {
           setTimeout(startLetterReveal, 950);
+        }
+        // 当用户首次下滑看到相册且当前第 1 张正好是实况图时，自动播放 1 遍实况然后定格！
+        if ("IntersectionObserver" in window && albumCard && deckEls.length > 0) {
+          const albumIo = new IntersectionObserver((entries) => {
+            if (entries.some(e => e.isIntersecting) && !albumSeen) {
+              albumSeen = true;
+              if (!lbOpen && deckEls[deckIdx]) {
+                playDeckLiveOnce(deckEls[deckIdx]);
+              }
+              albumIo.disconnect();
+            }
+          }, { threshold: 0.35 });
+          albumIo.observe(albumCard);
         }
       }, 1480);
     }
