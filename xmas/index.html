@@ -730,10 +730,10 @@
       opacity: 0.85;
     }
 
-    /* ================= 3D 堆叠实体拍立得相册 ================= */
+    /* ================= 3D 堆叠实体拍立得相册（兼顾 9:16 竖图与横图 100% 完整不裁切 + 全屏灯箱） ================= */
     .polaroid-deck-wrap {
       position: relative;
-      height: 332px;
+      height: 396px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -743,11 +743,11 @@
 
     .polaroid-card {
       position: absolute;
-      width: min(296px, 82vw);
+      width: min(300px, 82vw);
       background: linear-gradient(180deg, #fffdf8 0%, #f5efe2 100%);
       color: #292018;
       border-radius: 12px;
-      padding: 11px 11px 18px;
+      padding: 11px 11px 16px;
       box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48), 0 1px 0 rgba(255, 255, 255, 0.85) inset;
       transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
       cursor: pointer;
@@ -763,26 +763,64 @@
       background: rgba(243, 210, 142, 0.58);
       backdrop-filter: blur(2px);
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+      z-index: 3;
     }
     .polaroid-photo {
       width: 100%;
-      aspect-ratio: 4 / 3;
+      aspect-ratio: 1 / 1.05;
       border-radius: 7px;
       overflow: hidden;
-      background: #101528;
+      background: #0d1222;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .polaroid-photo img {
+    .polaroid-bg-blur {
+      position: absolute;
+      inset: -14px;
+      width: calc(100% + 28px);
+      height: calc(100% + 28px);
+      object-fit: cover;
+      filter: blur(16px) brightness(0.62) saturate(1.15);
+      transform: scale(1.06);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .polaroid-main-img {
+      position: relative;
+      z-index: 2;
+      max-width: 100%;
+      max-height: 100%;
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
       display: block;
+      pointer-events: none;
+      filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.5));
+    }
+    .zoom-badge {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      z-index: 3;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #fffaf0;
+      background: rgba(8, 12, 26, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      padding: 3px 8px;
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       pointer-events: none;
     }
     .polaroid-foot {
-      margin-top: 12px;
+      margin-top: 11px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       padding: 0 3px;
     }
     .polaroid-cap {
@@ -790,11 +828,136 @@
       font-weight: 700;
       color: #2c2117;
       letter-spacing: 0.4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .polaroid-dt {
       font-family: "Georgia", serif;
       font-size: 11px;
       color: #8b7660;
+      flex-shrink: 0;
+    }
+
+    /* ================= 全屏高清看图灯箱（Lightbox） ================= */
+    #photo-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: rgba(3, 5, 14, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: max(18px, env(safe-area-inset-top)) 14px max(22px, env(safe-area-inset-bottom));
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.28s ease, visibility 0.28s ease;
+    }
+    #photo-lightbox.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .lb-top {
+      position: absolute;
+      top: max(14px, env(safe-area-inset-top));
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 5;
+    }
+    .lb-count {
+      font-family: "Georgia", serif;
+      font-size: 13px;
+      letter-spacing: 2px;
+      color: var(--accent);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--line);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+    .lb-close {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lb-stage {
+      width: 100%;
+      max-width: 92vw;
+      max-height: 74vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .lb-img {
+      max-width: 100%;
+      max-height: 74vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.14);
+      transform: scale(0.94);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #photo-lightbox.open .lb-img { transform: scale(1); }
+    .lb-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(8, 12, 26, 0.65);
+      color: #fff;
+      font-size: 22px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 6;
+    }
+    .lb-nav.prev { left: 6px; }
+    .lb-nav.next { right: 6px; }
+    .lb-footer {
+      margin-top: 16px;
+      text-align: center;
+      max-width: 88vw;
+    }
+    .lb-caption {
+      font-size: 16px;
+      font-weight: 600;
+      color: #fffaf0;
+      letter-spacing: 0.8px;
+      margin-bottom: 4px;
+    }
+    .lb-date {
+      font-family: "Georgia", serif;
+      font-size: 12px;
+      color: var(--accent);
+      opacity: 0.88;
+    }
+    .lb-tip {
+      margin-top: 8px;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.45);
     }
 
     .polaroid-card.is-front { z-index: 4; transform: translate3d(0, 0, 0) rotate(-1deg); opacity: 1; }
@@ -1105,7 +1268,7 @@
       <div id="polaroid-deck" class="polaroid-deck-wrap"></div>
       <div class="deck-controls">
         <button id="deck-prev" class="deck-nav" aria-label="上一张">‹</button>
-        <span class="deck-hint">点击照片或左右滑动翻阅回忆</span>
+        <span class="deck-hint">轻点照片全屏看原图 · 左右滑或点箭头切下一张</span>
         <button id="deck-next" class="deck-nav" aria-label="下一张">›</button>
       </div>
     </section>
@@ -1139,7 +1302,25 @@
     <footer id="footer-sign" class="footer-sign narrative-layer">EXCLUSIVE 2027 CINEMA MEMORY</footer>
   </main>
 
-  <audio id="custom-audio" loop preload="auto" style="display:none;"></audio>
+  <audio id="custom-audio" loop preload="metadata" style="display:none;"></audio>
+
+  <!-- 全屏高清看图灯箱（支持 9:16 竖图/横图完整全屏查看与左右切换） -->
+  <div id="photo-lightbox" role="dialog" aria-modal="true" aria-label="全屏照片预览">
+    <div class="lb-top">
+      <div id="lb-count" class="lb-count">01 / 04</div>
+      <button id="lb-close" class="lb-close" aria-label="关闭大图">×</button>
+    </div>
+    <div class="lb-stage">
+      <button id="lb-prev" class="lb-nav prev" aria-label="上一张">‹</button>
+      <img id="lb-img" class="lb-img" alt="完整高清照片" />
+      <button id="lb-next" class="lb-nav next" aria-label="下一张">›</button>
+    </div>
+    <div class="lb-footer">
+      <div id="lb-caption" class="lb-caption"></div>
+      <div id="lb-date" class="lb-date"></div>
+      <div class="lb-tip">左右滑动切换 · 轻点空白或右上角关闭</div>
+    </div>
+  </div>
 
   <script>
     // ==================== 可视化/一键定制配置区 ====================
@@ -2856,11 +3037,66 @@
       pureBtn.textContent = pureMode ? "✨ 恢复文字" : "👁️ 观景";
     });
 
-    // 构建 3D 堆叠实体拍立得相册
+    // 构建 3D 堆叠实体拍立得相册（100% 完整不裁切 + 点击弹出全屏高清看图灯箱！）
     const photos = Array.isArray(CONFIG.photos) ? CONFIG.photos.filter(p => p && (p.src || p.art)) : [];
     const albumCard = document.getElementById("album-card");
     let deckIdx = 0;
     const deckEls = [];
+    const resolvedPhotos = [];
+
+    const lbEl = document.getElementById("photo-lightbox");
+    const lbImg = document.getElementById("lb-img");
+    const lbCount = document.getElementById("lb-count");
+    const lbCap = document.getElementById("lb-caption");
+    const lbDate = document.getElementById("lb-date");
+    const lbPrev = document.getElementById("lb-prev");
+    const lbNext = document.getElementById("lb-next");
+    let lbOpen = false;
+    let lbIdx = 0;
+
+    function renderLightbox(idx) {
+      if (!resolvedPhotos.length) return;
+      lbIdx = (idx + resolvedPhotos.length) % resolvedPhotos.length;
+      const item = resolvedPhotos[lbIdx];
+      lbImg.src = item.url;
+      lbCount.textContent = `${String(lbIdx + 1).padStart(2, "0")} / ${String(resolvedPhotos.length).padStart(2, "0")}`;
+      lbCap.textContent = item.caption || "珍藏的一刻";
+      lbDate.textContent = item.date || "";
+      const multi = resolvedPhotos.length > 1;
+      lbPrev.style.display = multi ? "flex" : "none";
+      lbNext.style.display = multi ? "flex" : "none";
+    }
+
+    function openLightbox(idx) {
+      renderLightbox(idx);
+      lbOpen = true;
+      lbEl.classList.add("open");
+    }
+
+    function closeLightbox() {
+      lbOpen = false;
+      lbEl.classList.remove("open");
+      // 同步把底下的拍立得也切到全屏里最后看的那张
+      if (deckEls.length > 0 && lbIdx !== deckIdx) {
+        deckIdx = lbIdx;
+        if (typeof updateDeckClasses === "function") updateDeckClasses();
+      }
+    }
+
+    document.getElementById("lb-close").addEventListener("click", (e) => { e.stopPropagation(); closeLightbox(); });
+    lbPrev.addEventListener("click", (e) => { e.stopPropagation(); renderLightbox(lbIdx - 1); });
+    lbNext.addEventListener("click", (e) => { e.stopPropagation(); renderLightbox(lbIdx + 1); });
+    lbEl.addEventListener("click", (e) => {
+      if (!e.target.closest(".lb-img, .lb-nav, .lb-close")) closeLightbox();
+    });
+    let lbTouchX = 0;
+    lbEl.addEventListener("touchstart", (e) => { lbTouchX = e.touches[0].clientX; }, { passive: true });
+    lbEl.addEventListener("touchend", (e) => {
+      const dx = e.changedTouches[0].clientX - lbTouchX;
+      if (Math.abs(dx) > 40 && resolvedPhotos.length > 1) renderLightbox(lbIdx + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+
+    let updateDeckClasses = null;
 
     if (photos.length === 0) {
       albumCard.style.display = "none";
@@ -2870,20 +3106,32 @@
         const card = document.createElement("div");
         card.className = "polaroid-card";
         const src = p.src || createCinemaArt(p.art || "fireworks");
+        resolvedPhotos.push({ url: src, caption: p.caption || "珍藏的一刻", date: p.date || "2026" });
         card.innerHTML = `
           <div class="polaroid-tape"></div>
-          <div class="polaroid-photo"><img src="${src}" alt="${esc(p.caption || "回忆")}" /></div>
+          <div class="polaroid-photo">
+            <img class="polaroid-bg-blur" src="${src}" alt="" aria-hidden="true" />
+            <img class="polaroid-main-img" src="${src}" alt="${esc(p.caption || "回忆")}" />
+            <span class="zoom-badge">🔍 全屏原图</span>
+          </div>
           <div class="polaroid-foot">
             <div class="polaroid-cap">${esc(p.caption || "珍藏的一刻")}</div>
             <div class="polaroid-dt">${esc(p.date || "2026")}</div>
           </div>
         `;
-        card.addEventListener("click", () => turnDeck(1));
+        // 轻点当前正面的拍立得照片：全屏打开完整高清大图（避免和左右滑动冲突）
+        let cardDownX = 0, cardDownY = 0;
+        card.addEventListener("pointerdown", (e) => { cardDownX = e.clientX; cardDownY = e.clientY; });
+        card.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (Math.hypot(e.clientX - cardDownX, e.clientY - cardDownY) > 12) return;
+          if (idx === deckIdx) openLightbox(idx);
+        });
         deckWrap.appendChild(card);
         deckEls.push(card);
       });
 
-      function updateDeckClasses() {
+      updateDeckClasses = function () {
         const n = deckEls.length;
         deckEls.forEach((el, i) => {
           el.classList.remove("is-front", "is-next", "is-third", "is-back", "fly-out");
@@ -2894,7 +3142,7 @@
           else el.classList.add("is-back");
         });
         document.getElementById("album-idx").textContent = `${String(deckIdx + 1).padStart(2, "0")} / ${String(n).padStart(2, "0")}`;
-      }
+      };
 
       let deckBusy = false;
       function turnDeck(dir) {
@@ -3144,8 +3392,8 @@
     // 轻点屏幕放烟花 + 飘出 2 条不重复错落祝福弹幕；300ms 内双击放玫瑰金双层爱心彩蛋！
     let lastSkyTap = 0;
     document.addEventListener("click", (e) => {
-      if (!opened) return;
-      if (e.target.closest("button, input, .interactive-card, .theme-pills, .hud-right")) return;
+      if (!opened || lbOpen) return;
+      if (e.target.closest("button, input, .interactive-card, .theme-pills, .hud-right, #photo-lightbox")) return;
       const y = Math.min(Math.max(e.clientY, 72), HORIZON - 55);
       const now = Date.now();
       const isDoubleTap = (now - lastSkyTap) < 340;
