@@ -815,6 +815,40 @@
       -webkit-backdrop-filter: blur(6px);
       pointer-events: none;
     }
+    /* 苹果/小红书同款 LIVE 实况动态徽标 */
+    .live-badge {
+      position: absolute;
+      left: 8px;
+      top: 8px;
+      z-index: 3;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: #fffdf5;
+      background: rgba(10, 14, 28, 0.62);
+      border: 1px solid rgba(243, 210, 142, 0.52);
+      padding: 3px 8px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      pointer-events: none;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      border: 1.5px solid var(--accent);
+      box-shadow: 0 0 6px var(--accent);
+      animation: livePulse 1.8s ease-in-out infinite;
+    }
+    @keyframes livePulse {
+      0%, 100% { transform: scale(0.92); opacity: 0.8; }
+      50% { transform: scale(1.22); opacity: 1; }
+    }
     .polaroid-foot {
       margin-top: 11px;
       display: flex;
@@ -927,6 +961,44 @@
       border-radius: 999px;
       backdrop-filter: blur(10px);
     }
+    .lb-top-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .lb-live-pill {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--accent);
+      background: rgba(10, 14, 30, 0.62);
+      border: 1px solid var(--line);
+      padding: 5px 11px;
+      border-radius: 999px;
+      backdrop-filter: blur(10px);
+    }
+    .lb-live-pill.show { display: inline-flex; }
+    .lb-sound-btn {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(10, 14, 30, 0.62);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+    }
+    .lb-sound-btn.show { display: inline-flex; }
+    .lb-sound-btn.unmuted { background: var(--btn-bg); color: var(--btn-fg); border-color: transparent; }
+    .lb-top-right { display: flex; align-items: center; gap: 8px; }
     .lb-close {
       width: 38px;
       height: 38px;
@@ -967,7 +1039,7 @@
     .lb-frame.dragging {
       transition: none !important;
     }
-    .lb-img {
+    .lb-img, .lb-video {
       max-width: 86vw;
       max-height: 68vh;
       width: auto;
@@ -981,7 +1053,9 @@
       display: block;
       user-select: none;
       -webkit-user-drag: none;
+      background: #060914;
     }
+    .lb-video { display: none; }
     .lb-nav {
       position: absolute;
       top: 50%;
@@ -1399,16 +1473,23 @@
 
   <audio id="custom-audio" loop preload="metadata" style="display:none;"></audio>
 
-  <!-- 全屏高清看图灯箱（主题氛围背景 + 丝滑跟手滑动切换特效） -->
+  <!-- 全屏高清看图灯箱（主题氛围背景 + 丝滑跟手滑动 + LIVE 实况动态与原声切换） -->
   <div id="photo-lightbox" role="dialog" aria-modal="true" aria-label="全屏照片预览">
     <div class="lb-top">
-      <div id="lb-count" class="lb-count">01 / 04</div>
-      <button id="lb-close" class="lb-close" aria-label="关闭大图">×</button>
+      <div class="lb-top-left">
+        <div id="lb-count" class="lb-count">01 / 04</div>
+        <div id="lb-live-pill" class="lb-live-pill"><span class="live-dot"></span>LIVE</div>
+      </div>
+      <div class="lb-top-right">
+        <button id="lb-sound-btn" class="lb-sound-btn" aria-label="开关实况原声">🔇 实况原声</button>
+        <button id="lb-close" class="lb-close" aria-label="关闭大图">×</button>
+      </div>
     </div>
     <div class="lb-stage">
       <button id="lb-prev" class="lb-nav prev" aria-label="上一张">‹</button>
       <div id="lb-frame" class="lb-frame">
         <img id="lb-img" class="lb-img" alt="完整高清照片" />
+        <video id="lb-video" class="lb-video" playsinline webkit-playsinline x5-playsinline loop muted autoplay preload="metadata"></video>
       </div>
       <button id="lb-next" class="lb-nav next" aria-label="下一张">›</button>
     </div>
@@ -3152,6 +3233,9 @@
     const lbEl = document.getElementById("photo-lightbox");
     const lbFrame = document.getElementById("lb-frame");
     const lbImg = document.getElementById("lb-img");
+    const lbVideo = document.getElementById("lb-video");
+    const lbLivePill = document.getElementById("lb-live-pill");
+    const lbSoundBtn = document.getElementById("lb-sound-btn");
     const lbCount = document.getElementById("lb-count");
     const lbCap = document.getElementById("lb-caption");
     const lbDate = document.getElementById("lb-date");
@@ -3161,6 +3245,33 @@
     let lbOpen = false;
     let lbIdx = 0;
     let lbAnimating = false;
+    let bgmPausedByLive = false;
+
+    function restoreBgmFromLive() {
+      lbVideo.muted = true;
+      lbSoundBtn.classList.remove("unmuted");
+      lbSoundBtn.textContent = "🔇 听实况原声";
+      if (bgmPausedByLive) {
+        bgmPausedByLive = false;
+        startAudio();
+      }
+    }
+
+    lbSoundBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (lbVideo.muted) {
+        if (musicBtn.classList.contains("playing")) {
+          bgmPausedByLive = true;
+          stopAudio();
+        }
+        lbVideo.muted = false;
+        lbVideo.play().catch(() => {});
+        lbSoundBtn.classList.add("unmuted");
+        lbSoundBtn.textContent = "🔊 正在播原声";
+      } else {
+        restoreBgmFromLive();
+      }
+    });
 
     function buildLightboxDots() {
       lbDots.innerHTML = "";
@@ -3178,9 +3289,28 @@
 
     function updateLightboxContent(idx) {
       if (!resolvedPhotos.length) return;
+      restoreBgmFromLive();
       lbIdx = (idx + resolvedPhotos.length) % resolvedPhotos.length;
       const item = resolvedPhotos[lbIdx];
-      lbImg.src = item.url;
+      if (item.isLive) {
+        lbImg.style.display = "none";
+        lbVideo.style.display = "block";
+        if (item.poster) lbVideo.poster = item.poster; else lbVideo.removeAttribute("poster");
+        lbVideo.src = item.url;
+        lbVideo.muted = true;
+        lbVideo.currentTime = 0;
+        lbVideo.play().catch(() => {});
+        lbLivePill.classList.add("show");
+        lbSoundBtn.classList.add("show");
+      } else {
+        lbVideo.pause();
+        lbVideo.removeAttribute("src");
+        lbVideo.style.display = "none";
+        lbImg.style.display = "block";
+        lbImg.src = item.url;
+        lbLivePill.classList.remove("show");
+        lbSoundBtn.classList.remove("show");
+      }
       lbCount.textContent = `${String(lbIdx + 1).padStart(2, "0")} / ${String(resolvedPhotos.length).padStart(2, "0")}`;
       lbCap.textContent = item.caption || "珍藏的一刻";
       lbDate.textContent = item.date || "";
@@ -3234,6 +3364,8 @@
     }
 
     function closeLightbox() {
+      restoreBgmFromLive();
+      lbVideo.pause();
       lbOpen = false;
       lbEl.classList.remove("open");
       if (deckEls.length > 0 && lbIdx !== deckIdx) {
@@ -3246,7 +3378,7 @@
     lbPrev.addEventListener("click", (e) => { e.stopPropagation(); slideLightboxTo(lbIdx - 1, -1); });
     lbNext.addEventListener("click", (e) => { e.stopPropagation(); slideLightboxTo(lbIdx + 1, 1); });
     lbEl.addEventListener("click", (e) => {
-      if (!e.target.closest(".lb-img, .lb-nav, .lb-close, .lb-dot")) closeLightbox();
+      if (!e.target.closest(".lb-img, .lb-video, .lb-nav, .lb-close, .lb-dot, .lb-sound-btn")) closeLightbox();
     });
 
     // 实时跟手左右拖拽滑动（支持手机触摸与鼠标拖拽，松手丝滑回弹或切图！）
@@ -3290,20 +3422,32 @@
         const card = document.createElement("div");
         card.className = "polaroid-card";
         const src = p.src || createCinemaArt(p.art || "fireworks");
-        resolvedPhotos.push({ url: src, caption: p.caption || "珍藏的一刻", date: p.date || "2026" });
-        card.innerHTML = `
-          <div class="polaroid-tape"></div>
-          <div class="polaroid-photo">
+        const isLive = p.kind === "live" || /^data:video\/|\.(mp4|mov|webm)(\?|$)/i.test(src);
+        const poster = p.poster || "";
+        resolvedPhotos.push({ url: src, isLive, poster, caption: p.caption || "珍藏的一刻", date: p.date || "2026" });
+
+        const mediaHtml = isLive
+          ? `
+            ${poster ? `<img class="polaroid-bg-blur" src="${poster}" alt="" aria-hidden="true" />` : ""}
+            <video class="polaroid-main-img deck-live-video" src="${src}" ${poster ? `poster="${poster}"` : ""} autoplay loop muted playsinline webkit-playsinline x5-playsinline preload="metadata"></video>
+            <span class="live-badge"><span class="live-dot"></span>LIVE</span>
+            <span class="zoom-badge">🔍 全屏实况</span>
+          `
+          : `
             <img class="polaroid-bg-blur" src="${src}" alt="" aria-hidden="true" />
             <img class="polaroid-main-img" src="${src}" alt="${esc(p.caption || "回忆")}" />
             <span class="zoom-badge">🔍 全屏原图</span>
-          </div>
+          `;
+
+        card.innerHTML = `
+          <div class="polaroid-tape"></div>
+          <div class="polaroid-photo">${mediaHtml}</div>
           <div class="polaroid-foot">
             <div class="polaroid-cap">${esc(p.caption || "珍藏的一刻")}</div>
             <div class="polaroid-dt">${esc(p.date || "2026")}</div>
           </div>
         `;
-        // 轻点当前正面的拍立得照片：全屏打开完整高清大图（避免和左右滑动冲突）
+        // 轻点当前正面的拍立得照片：全屏打开完整高清大图/实况（避免和左右滑动冲突）
         let cardDownX = 0, cardDownY = 0;
         card.addEventListener("pointerdown", (e) => { cardDownX = e.clientX; cardDownY = e.clientY; });
         card.addEventListener("click", (e) => {
@@ -3324,6 +3468,13 @@
           else if (rel === 1) el.classList.add("is-next");
           else if (rel === 2) el.classList.add("is-third");
           else el.classList.add("is-back");
+
+          // 智能播放管理：仅当前正面的实况卡播放，背面的自动暂停省电不卡顿
+          const vid = el.querySelector(".deck-live-video");
+          if (vid) {
+            if (rel === 0) vid.play().catch(() => {});
+            else vid.pause();
+          }
         });
         document.getElementById("album-idx").textContent = `${String(deckIdx + 1).padStart(2, "0")} / ${String(n).padStart(2, "0")}`;
       };
