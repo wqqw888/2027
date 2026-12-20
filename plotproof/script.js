@@ -754,7 +754,7 @@ export class App {
       const cell = fuzzCoordinates(loc.lat, loc.lon, 0.1);
       const inc = App.page.household.monthlyIncomeUsd || 9000;
       const rawDraft = `Prepare earthquake & flood go-bag for 49 Talstrasse Ave near ${loc.displayName.split(",")[0]} (coords ${loc.lat.toFixed(4)}, ${loc.lon.toFixed(4)}), monthly income ${inc} USD.`;
-      const scrubbed = scrubOutboundRequest(rawDraft, [...getLocalSecrets(), String(inc)]);
+      const scrubbed = scrubOutboundRequest(rawDraft, [...getLocalSecrets(), String(inc), loc.lat.toFixed(4), loc.lon.toFixed(4)]);
       const cleanPayload = {
         targetPeer: "https://ngominhtam1998.github.io/quakeshield-desk/quakeshield_desk",
         privacyCell: cell.cellId,
