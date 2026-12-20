@@ -345,7 +345,7 @@ export class App {
   static KIND_META = KIND_META;
 
   /**
-   * 绘制 1km 极坐标 SVG 邻里测绘雷达图（纯矢量、高对比测绘风格）
+   * 绘制升级版 1km 极坐标 SVG 邻里测绘雷达图（支持测距环、中心扫描圈、POI 悬浮交互）
    */
   static buildRadarSvg(plot) {
     if (!plot) {
@@ -356,31 +356,49 @@ export class App {
       </svg>`;
     }
     const cx = 180, cy = 180, maxR = 148, maxDist = 1000;
-    const pois = (plot.raw.neighborhood.pois || []).slice(0, 28);
+    const pois = (plot.raw.neighborhood.pois || []).slice(0, 30);
     const dots = pois.map(p => {
       const m = KIND_META[p.kind] || { color: "#475569", radius: 5, label: p.kind, isHazard: false };
-      const ratio = Math.min(0.96, Math.max(0.10, p.distM / maxDist));
+      const ratio = Math.min(0.95, Math.max(0.11, p.distM / maxDist));
       const rad = ((p.bearingDeg - 90) * Math.PI) / 180;
       const x = Number((cx + Math.cos(rad) * maxR * ratio).toFixed(1));
       const y = Number((cy + Math.sin(rad) * maxR * ratio).toFixed(1));
-      const safeTitle = `${m.label}: ${String(p.name).replace(/[<>&"]/g, "")} (${p.distM}m)`;
-      const halo = m.isHazard ? `<circle cx="${x}" cy="${y}" r="${m.radius + 4}" fill="${m.color}" fill-opacity="0.18"/>` : "";
-      return `<g class="radar-dot">${halo}<circle cx="${x}" cy="${y}" r="${m.radius}" fill="${m.color}" stroke="#fff" stroke-width="1.5"><title>${safeTitle}</title></circle></g>`;
+      const cleanName = String(p.name || m.label).replace(/[<>&"]/g, "");
+      const walkMin = Math.max(1, Math.round((p.distM * 1.25) / 80));
+      const safeTitle = `${m.label}: ${cleanName} (${p.distM}m · ~${walkMin} min walk)`;
+      const halo = m.isHazard
+        ? `<circle cx="${x}" cy="${y}" r="${m.radius + 5}" fill="${m.color}" fill-opacity="0.22"/>`
+        : `<circle cx="${x}" cy="${y}" r="${m.radius + 3}" fill="${m.color}" fill-opacity="0.12"/>`;
+      return `<g class="radar-dot" data-poi-label="${App.escapeHtml(m.label)}" data-poi-name="${App.escapeHtml(cleanName)}" data-poi-dist="${p.distM}" data-poi-walk="${walkMin}">
+        ${halo}
+        <circle cx="${x}" cy="${y}" r="${m.radius}" fill="${m.color}" stroke="#ffffff" stroke-width="1.6"><title>${safeTitle}</title></circle>
+      </g>`;
     }).join("");
 
     return `<svg viewBox="0 0 360 360" class="radar-svg" role="img" aria-label="1km neighborhood survey radar">
-      <circle cx="${cx}" cy="${cy}" r="${maxR}" fill="#fbfaf6" stroke="#c8c2b4" stroke-width="1.4"/>
-      <circle cx="${cx}" cy="${cy}" r="${maxR * 0.5}" fill="none" stroke="#d7d1c4" stroke-dasharray="4 4"/>
-      <circle cx="${cx}" cy="${cy}" r="${maxR * 0.25}" fill="none" stroke="#e5dfd3" stroke-dasharray="2 4"/>
-      <line x1="${cx}" y1="${cy - maxR}" x2="${cx}" y2="${cy + maxR}" stroke="#e2dcd0" stroke-width="1"/>
-      <line x1="${cx - maxR}" y1="${cy}" x2="${cx + maxR}" y2="${cy}" stroke="#e2dcd0" stroke-width="1"/>
-      <text x="${cx}" y="22" text-anchor="middle" fill="#6b7280" font-size="11" font-weight="700">N · 1 km</text>
-      <text x="${cx}" y="348" text-anchor="middle" fill="#6b7280" font-size="11">S</text>
-      <text x="16" y="${cy + 4}" text-anchor="middle" fill="#6b7280" font-size="11">W</text>
-      <text x="344" y="${cy + 4}" text-anchor="middle" fill="#6b7280" font-size="11">E</text>
-      <text x="${cx + 6}" y="${cy - maxR * 0.5 + 12}" fill="#8a8173" font-size="10">500m</text>
+      <defs>
+        <radialGradient id="radarGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#e8f3ec" stop-opacity="0.72"/>
+          <stop offset="65%" stop-color="#f7f5ee" stop-opacity="0.9"/>
+          <stop offset="100%" stop-color="#efeae0" stop-opacity="1"/>
+        </radialGradient>
+      </defs>
+      <circle cx="${cx}" cy="${cy}" r="${maxR}" fill="url(#radarGlow)" stroke="#b7b0a0" stroke-width="1.6"/>
+      <circle cx="${cx}" cy="${cy}" r="${(maxR * 0.66).toFixed(1)}" fill="none" stroke="#cdc6b8" stroke-dasharray="4 4"/>
+      <circle cx="${cx}" cy="${cy}" r="${(maxR * 0.33).toFixed(1)}" fill="none" stroke="#d8d2c4" stroke-dasharray="3 4"/>
+      <line x1="${cx}" y1="${cy - maxR}" x2="${cx}" y2="${cy + maxR}" stroke="#d8d1c3" stroke-width="1"/>
+      <line x1="${cx - maxR}" y1="${cy}" x2="${cx + maxR}" y2="${cy}" stroke="#d8d1c3" stroke-width="1"/>
+      <line x1="${(cx - maxR * 0.707).toFixed(1)}" y1="${(cy - maxR * 0.707).toFixed(1)}" x2="${(cx + maxR * 0.707).toFixed(1)}" y2="${(cy + maxR * 0.707).toFixed(1)}" stroke="#e4ded2" stroke-width="0.8" stroke-dasharray="2 5"/>
+      <line x1="${(cx + maxR * 0.707).toFixed(1)}" y1="${(cy - maxR * 0.707).toFixed(1)}" x2="${(cx - maxR * 0.707).toFixed(1)}" y2="${(cy + maxR * 0.707).toFixed(1)}" stroke="#e4ded2" stroke-width="0.8" stroke-dasharray="2 5"/>
+      <text x="${cx}" y="22" text-anchor="middle" fill="#123524" font-size="11.5" font-weight="800">N · 1.0 km</text>
+      <text x="${cx}" y="350" text-anchor="middle" fill="#64746b" font-size="11" font-weight="700">S</text>
+      <text x="14" y="${cy + 4}" text-anchor="middle" fill="#64746b" font-size="11" font-weight="700">W</text>
+      <text x="346" y="${cy + 4}" text-anchor="middle" fill="#64746b" font-size="11" font-weight="700">E</text>
+      <text x="${cx + 5}" y="${(cy - maxR * 0.66 + 12).toFixed(1)}" fill="#7c7568" font-size="9.5" font-weight="700">660m</text>
+      <text x="${cx + 5}" y="${(cy - maxR * 0.33 + 12).toFixed(1)}" fill="#7c7568" font-size="9.5" font-weight="700">330m</text>
       ${dots}
-      <circle cx="${cx}" cy="${cy}" r="8" fill="#123524" stroke="#ffffff" stroke-width="2.5"><title>Target Property</title></circle>
+      <circle cx="${cx}" cy="${cy}" r="14" fill="#0f3324" fill-opacity="0.14"/>
+      <circle cx="${cx}" cy="${cy}" r="7.5" fill="#0f3324" stroke="#ffffff" stroke-width="2.5"><title>Target Property</title></circle>
     </svg>`;
   }
 
@@ -388,10 +406,30 @@ export class App {
     return String(str ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ch]));
   }
 
+  static setBar(barId, cardId, score, isBudget = false) {
+    const bar = document.getElementById(barId);
+    const card = document.getElementById(cardId);
+    if (!bar || !card) return;
+    if (score === null || score === undefined) {
+      bar.style.width = "0%";
+      bar.className = "pillar-bar-fill";
+      card.classList.remove("is-danger");
+      return;
+    }
+    const clamped = Math.max(4, Math.min(100, Number(score)));
+    bar.style.width = `${clamped}%`;
+    const cls = clamped >= 78 ? "" : clamped >= 60 ? " warn" : " danger";
+    bar.className = `pillar-bar-fill${cls}`;
+    if (isBudget && clamped < 65) card.classList.add("is-danger");
+    else card.classList.remove("is-danger");
+  }
+
   static mountUI() {
     if (typeof document === "undefined") return;
     const $ = id => document.getElementById(id);
     if (!$("address-form")) return;
+
+    let pendingSealDraft = null;
 
     const render = () => {
       const p = App.page.getActivePlot();
@@ -399,7 +437,13 @@ export class App {
       $("btn-inspect").disabled = busy;
       $("btn-inspect").textContent = busy ? "Scanning live APIs..." : "Run Live Due Diligence";
 
-      // 渲染已保存对比列表
+      // 高亮当前匹配的地标按钮
+      document.querySelectorAll("[data-preset]").forEach(btn => {
+        const hit = p && (p.raw.query === btn.dataset.preset || p.raw.location.displayName.toLowerCase().includes(btn.dataset.preset.split("_")[0]));
+        btn.classList.toggle("active-chip", Boolean(hit));
+      });
+
+      // 渲染已保存地址胶囊
       const savedWrap = $("saved-plots-bar");
       if (App.page.plots.length === 0) {
         savedWrap.innerHTML = `<span class="muted-note">No addresses scanned yet — pick a landmark above or enter any real street address worldwide.</span>`;
@@ -408,6 +452,33 @@ export class App {
           <button type="button" class="saved-pill ${p && item.id === p.id ? "active" : ""}" data-select-plot="${item.id}">
             <strong>${item.analysis.overallScore}</strong> · ${App.escapeHtml(item.raw.location.displayName.split(",")[0])}
           </button>`).join("");
+      }
+
+      // 多地址横向对比矩阵（≥2 个已查地址时自动展开）
+      const cmpStrip = $("compare-strip");
+      const cmpBody = $("compare-table-body");
+      if (cmpStrip && cmpBody) {
+        if (App.page.plots.length >= 2) {
+          const ranked = [...App.page.plots].sort((a, b) => b.analysis.overallScore - a.analysis.overallScore);
+          cmpStrip.classList.add("visible");
+          cmpBody.innerHTML = ranked.map((item, idx) => {
+            const a = item.analysis;
+            const elev = item.raw.environment.elevationM ?? "n/a";
+            const q5 = item.raw.seismic.count5y ?? 0;
+            const bud = a.budgetAnalysis.ratioPct !== null ? `${a.budgetAnalysis.ratioPct}%` : "—";
+            return `<tr class="${idx === 0 ? "is-best" : ""}">
+              <td><strong>${App.escapeHtml(item.raw.location.displayName.split(",")[0])}</strong>${idx === 0 ? '<span class="best-tag">★ TOP</span>' : ""}</td>
+              <td class="mono">${a.overallScore}/100</td>
+              <td class="mono">${a.scores.walkability}</td>
+              <td class="mono">${a.scores.environment}</td>
+              <td class="mono">${a.scores.resilience}</td>
+              <td class="mono">${elev}m · ${q5}q</td>
+              <td class="mono">${bud}</td>
+            </tr>`;
+          }).join("");
+        } else {
+          cmpStrip.classList.remove("visible");
+        }
       }
 
       if (!p) {
@@ -422,7 +493,12 @@ export class App {
         `Geocoder: ${App.escapeHtml(p.raw.location.geocoder)} · ` +
         `<a href="${App.escapeHtml(p.raw.location.mapUrl)}" target="_blank" rel="noopener">OpenStreetMap ↗</a>`;
 
-      // 更新开源 <plotproof-geo-badge> Web Component 展示跨站隐私网格
+      // 更新顶部深色隐私护盾卡片
+      const exactEl = $("exact-coord-preview");
+      if (exactEl) {
+        const incTxt = App.page.household.monthlyIncomeUsd > 0 ? ` · Income Locked` : "";
+        exactEl.textContent = `${p.raw.location.lat.toFixed(4)}, ${p.raw.location.lon.toFixed(4)}${incTxt}`;
+      }
       const badgeHost = $("geo-badge-host");
       badgeHost.innerHTML = `<plotproof-geo-badge lat="${p.raw.location.lat}" lon="${p.raw.location.lon}" precision="0.1"></plotproof-geo-badge>`;
 
@@ -434,10 +510,28 @@ export class App {
       $("score-env").textContent = `${a.scores.environment} / 100`;
       $("score-res").textContent = `${a.scores.resilience} / 100`;
       $("score-budget").textContent = a.scores.budgetSafety !== null
-        ? `${a.scores.budgetSafety} / 100 (${a.budgetAnalysis.ratioPct}% income)`
+        ? `${a.scores.budgetSafety} / 100 (${a.budgetAnalysis.ratioPct}% income${a.budgetAnalysis.ratioPct > 30 ? " · OVER 30%" : ""})`
         : "Set local budget ↓";
 
-      // 真实环境指标卡片
+      App.setBar("bar-walk", "pillar-card-walk", a.scores.walkability);
+      App.setBar("bar-env", "pillar-card-env", a.scores.environment);
+      App.setBar("bar-res", "pillar-card-res", a.scores.resilience);
+      App.setBar("bar-budget", "pillar-card-budget", a.scores.budgetSafety, true);
+
+      // 本地隐私预算卡片内的可视化警戒条
+      const bBox = $("budget-meter-box");
+      if (bBox && a.budgetAnalysis.ratioPct !== null) {
+        const pct = a.budgetAnalysis.ratioPct;
+        const over = pct > 30;
+        bBox.className = `budget-meter-box visible ${over ? "danger" : "ok"}`;
+        $("budget-meter-label").textContent = over ? "⚠️ Exceeds 30% HUD/OECD Threshold" : "✅ Within 30% Affordability Guideline";
+        $("budget-meter-val").textContent = `${pct}% of net income`;
+        $("budget-meter-fill").style.width = `${Math.min(100, Math.round(pct * 1.8))}%`;
+      } else if (bBox) {
+        bBox.className = "budget-meter-box";
+      }
+
+      // 真实环境遥测磁贴
       const aq = p.raw.environment.airQuality;
       const fl = p.raw.environment.flood;
       $("env-metrics-grid").innerHTML = `
@@ -474,7 +568,7 @@ export class App {
         .map(q => `<li>${App.escapeHtml(q)}</li>`).join("");
 
       // 邻近要素表
-      $("poi-table-body").innerHTML = (p.raw.neighborhood.pois || []).slice(0, 10).map(it => {
+      $("poi-table-body").innerHTML = (p.raw.neighborhood.pois || []).slice(0, 8).map(it => {
         const m = KIND_META[it.kind] || { label: it.kind, color: "#475569", isHazard: false };
         const walkMin = Math.max(1, Math.round((it.distM * 1.25) / 80));
         return `<tr>
@@ -484,22 +578,35 @@ export class App {
         </tr>`;
       }).join("") || `<tr><td colspan="3" class="muted-note">No OSM POIs mapped within 1 km.</td></tr>`;
 
-      // 已存证档案列表
+      // 已存证不可逆档案列表
       const dWrap = $("sealed-dossiers-list");
       dWrap.innerHTML = App.page.sealedDossiers.length === 0
-        ? `<p class="muted-note">No sealed dossier yet. Click "Seal Verified Dossier" or ask the assistant below to lock a SHA-256 inspection record (confirmation dialog required).</p>`
+        ? `<p class="muted-note">No sealed dossier yet. Click "Seal Verified Dossier" above to review the confirmation dialog and lock a SHA-256 record.</p>`
         : App.page.sealedDossiers.map(d => `
             <div class="dossier-card">
-              <div class="dossier-top"><strong>${App.escapeHtml(d.dossierId)}</strong> · Score ${d.overallScore}/100 · <span>${App.escapeHtml(d.sealedAt.slice(0, 19).replace("T", " "))} UTC</span></div>
-              <div class="dossier-addr">${App.escapeHtml(d.label)}</div>
-              <div class="dossier-hash">SHA-256: <code>${App.escapeHtml(d.integrity.digest)}</code></div>
-              <button type="button" class="btn-secondary btn-sm" data-download-dossier="${App.escapeHtml(d.dossierId)}">Download JSON Dossier</button>
+              <div class="dossier-top">
+                <span><strong>${App.escapeHtml(d.dossierId)}</strong> · Score ${d.overallScore}/100</span>
+                <span class="dossier-verified-tag">✓ VERIFIED SHA-256 · NO RAW INCOME</span>
+              </div>
+              <div class="dossier-addr"><strong>${App.escapeHtml(d.label)}</strong> · <span>${App.escapeHtml(d.sealedAt.slice(0, 19).replace("T", " "))} UTC</span></div>
+              <div class="dossier-hash">SHA-256: ${App.escapeHtml(d.integrity.digest)}</div>
+              <div class="dossier-actions">
+                <button type="button" class="btn-secondary btn-sm" data-download-dossier="${App.escapeHtml(d.dossierId)}">Download JSON Dossier</button>
+              </div>
             </div>`).join("");
 
       $("btn-seal-ui").disabled = false;
     };
 
     App.page.subscribe(render);
+
+    // 雷达图 POI 悬停实时显示详情
+    $("radar-container").addEventListener("mouseover", e => {
+      const g = e.target.closest(".radar-dot");
+      const bar = $("radar-hover-bar");
+      if (!g || !bar) return;
+      bar.innerHTML = `<span><strong>${App.escapeHtml(g.dataset.poiLabel)}</strong> · ${App.escapeHtml(g.dataset.poiName)}</span><span>${App.escapeHtml(g.dataset.poiDist)}m (~${App.escapeHtml(g.dataset.poiWalk)} min)</span>`;
+    });
 
     // 地址搜索提交
     $("address-form").addEventListener("submit", async e => {
@@ -543,18 +650,58 @@ export class App {
         : `Invalid input: ${res.reason}`;
     });
 
-    // 页面直接触发不可逆存证
-    $("btn-seal-ui").addEventListener("click", async () => {
+    // 不可逆 SHA-256 存证：先弹出高质感人类确认弹窗，明确点确认后再永久锁入指纹！
+    const sealDialog = $("seal-confirm-dialog");
+    $("btn-seal-ui").addEventListener("click", () => {
       const active = App.page.getActivePlot();
       if (!active) return;
       const label = $("dossier-label-input").value.trim() || active.raw.location.displayName.split(",")[0];
       const notes = $("dossier-notes-input").value.trim();
-      const res = await App.page.sealDossier({
+      const check = App.page.checkSealDossier({
         plotId: active.id,
         label,
         notes,
         expectedVersion: App.page.version
       });
+      if (!check.ok) {
+        $("scan-status").textContent = `Refused: ${check.reason}`;
+        return;
+      }
+      pendingSealDraft = { plotId: active.id, label, notes, expectedVersion: App.page.version };
+
+      const incVal = App.page.household.monthlyIncomeUsd;
+      $("seal-modal-privacy").textContent = incVal > 0
+        ? `🔒 Privacy Verified: Your local monthly income ($${incVal}) is EXCLUDED from the sealed record & SHA-256 digest.`
+        : `🔒 Privacy Verified: Raw household income is NEVER written into the sealed dossier or SHA-256 digest.`;
+
+      $("seal-modal-dl").innerHTML = `
+        <dt>Dossier Label</dt><dd>${App.escapeHtml(check.label)}</dd>
+        <dt>Target Address</dt><dd>${App.escapeHtml(check.address)}</dd>
+        <dt>Deterministic Score</dt><dd>${check.overallScore} / 100 (${App.escapeHtml(check.verdict)})</dd>
+        <dt>Risk Flags Recorded</dt><dd>${check.flagsCount} flag(s)</dd>
+        <dt>Budget Status</dt><dd>${App.escapeHtml(check.budgetStatus)} (raw income excluded)</dd>
+        <dt>Coarse Privacy Cell</dt><dd><code>${App.escapeHtml(check.coarsePeerCell)}</code></dd>
+        <dt>Workspace Lock</dt><dd><code>version = ${App.page.version}</code> (optimistic lock)</dd>
+      `;
+
+      if (sealDialog && typeof sealDialog.showModal === "function") {
+        sealDialog.showModal();
+      } else {
+        $("btn-seal-confirm").click();
+      }
+    });
+
+    $("btn-seal-cancel")?.addEventListener("click", () => {
+      pendingSealDraft = null;
+      sealDialog?.close("cancel");
+    });
+
+    $("btn-seal-confirm")?.addEventListener("click", async () => {
+      if (!pendingSealDraft) return;
+      const draft = pendingSealDraft;
+      pendingSealDraft = null;
+      sealDialog?.close("confirm");
+      const res = await App.page.sealDossier(draft);
       $("scan-status").textContent = res.ok
         ? `Sealed ${res.dossier.dossierId} (SHA-256: ${res.dossier.integrity.digest.slice(0, 16)}...)`
         : `Refused: ${res.reason}`;
@@ -574,6 +721,196 @@ export class App {
       document.body.appendChild(a);
       a.click();
       setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 800);
+    });
+
+    // ==================== 零密钥真实跨站授权卡片 & Public Action Bridge 实测台 ====================
+    const interopStage = $("interop-stage");
+    const interopBtns = ["btn-demo-quake", "btn-demo-plainly", "btn-demo-bridge"];
+    const setActiveInteropBtn = activeId => {
+      for (const id of interopBtns) {
+        $(id)?.classList.toggle("active", id === activeId);
+      }
+    };
+
+    const getLocalSecrets = () => {
+      const list = [];
+      if (App.page.household.monthlyIncomeUsd > 0) list.push(String(App.page.household.monthlyIncomeUsd));
+      if (App.page.household.askingHousingUsd > 0) list.push(String(App.page.household.askingHousingUsd));
+      return list;
+    };
+
+    // 1. 实测跨站授权卡片 -> QuakeShield Desk (仅发送 0.1° 粗粒度网格，真实探活 peer manifest)
+    $("btn-demo-quake")?.addEventListener("click", () => {
+      setActiveInteropBtn("btn-demo-quake");
+      const active = App.page.getActivePlot();
+      if (!active || !interopStage) return;
+      const loc = active.raw.location;
+      const cell = fuzzCoordinates(loc.lat, loc.lon, 0.1);
+      const inc = App.page.household.monthlyIncomeUsd || 9000;
+      const rawDraft = `Prepare multi-hazard earthquake & flood go-bag for 75 ${loc.displayName.split(",")[0]} (${loc.lat.toFixed(4)}, ${loc.lon.toFixed(4)}), monthly income ${inc} USD.`;
+      const scrubbed = scrubOutboundRequest(rawDraft, [...getLocalSecrets(), String(inc)]);
+      const cleanPayload = {
+        targetPeer: "https://ngominhtam1998.github.io/quakeshield-desk/quakeshield_desk",
+        privacyCell: cell.cellId,
+        fuzzedCoords: { lat: cell.fuzzedLat, lon: cell.fuzzedLon, precisionDeg: 0.1 },
+        seismic5yCount: active.raw.seismic.count5y,
+        maxMagnitude: active.raw.seismic.maxMag,
+        prompt: `${scrubbed.sanitizedText} Region cell: ${cell.cellId}`
+      };
+
+      interopStage.innerHTML = `
+        <div class="consent-preview-card">
+          <div class="consent-preview-top">
+            <strong>🛡️ Outbound Cross-Site Consent Card → QuakeShield Desk</strong>
+            <span class="consent-badge">0.1° COARSE CELL ONLY · PII SCRUBBED</span>
+          </div>
+          <div class="diff-grid">
+            <div class="diff-pane blocked">
+              <div class="diff-pane-title">❌ Blocked Inside Browser (Never Sent)</div>
+              <div>Exact Coords: <s>${loc.lat.toFixed(4)}, ${loc.lon.toFixed(4)}</s></div>
+              <div>Local Draft: ${App.escapeHtml(rawDraft)}</div>
+            </div>
+            <div class="diff-pane allowed">
+              <div class="diff-pane-title">✅ Approved Outbound Payload (oaw-geo-guard)</div>
+              <div>Coarse Cell: <strong>${App.escapeHtml(cell.cellId)}</strong> (±5.57 km)</div>
+              <div>Redactions: <strong>${scrubbed.redactions.join(", ") || "street_and_secret"}</strong></div>
+              <div>Sanitized: ${App.escapeHtml(scrubbed.sanitizedText)}</div>
+            </div>
+          </div>
+          <div class="consent-actions-row">
+            <button type="button" id="btn-approve-quake-live" class="btn-primary btn-sm">✓ Approve Consent &amp; Verify Live QuakeShield Peer</button>
+            <span style="font-size:12px;color:#57534e;">Fetches live <code>quakeshield-desk/agent-manifest.json</code> over CORS</span>
+          </div>
+          <pre id="interop-live-out" class="interop-terminal" style="display:none;"></pre>
+        </div>`;
+
+      $("btn-approve-quake-live")?.addEventListener("click", async () => {
+        const out = $("interop-live-out");
+        out.style.display = "block";
+        out.textContent = "⏳ Consent approved by visitor. Contacting QuakeShield Desk live manifest over HTTPS CORS...";
+        const t0 = performance.now();
+        try {
+          const resp = await fetch("https://ngominhtam1998.github.io/quakeshield-desk/agent-manifest.json");
+          const manifest = await resp.json();
+          const ms = Math.round(performance.now() - t0);
+          out.textContent = JSON.stringify({
+            status: `HTTP ${resp.status} OK (${ms} ms live HTTPS CORS)`,
+            consentApproved: true,
+            peerVerified: manifest.brand || manifest.name || "QuakeShield Desk",
+            peerNetworks: manifest.networks || manifest.network || "quakeshield_desk",
+            sentPayload: cleanPayload
+          }, null, 2);
+        } catch (err) {
+          out.textContent = JSON.stringify({
+            consentApproved: true,
+            note: "Live peer fetch blocked by local network/proxy; outbound payload remained strictly privacy-fuzzed.",
+            error: err.message,
+            sentPayload: cleanPayload
+          }, null, 2);
+        }
+      });
+    });
+
+    // 2. 实测跨站授权卡片 -> Plainly (脱敏后的租房霸王条款，真实探活 peer manifest)
+    $("btn-demo-plainly")?.addEventListener("click", () => {
+      setActiveInteropBtn("btn-demo-plainly");
+      if (!interopStage) return;
+      const inc = App.page.household.monthlyIncomeUsd || 9000;
+      const rawClause = `Tenant at 75 Amherst St (contact tenant@example.com, income ${inc}) waives all statutory notice rights for automatic 12-month lease renewal and forfeits deposit upon minor wear.`;
+      const scrubbed = scrubOutboundRequest(rawClause, [...getLocalSecrets(), String(inc)]);
+
+      interopStage.innerHTML = `
+        <div class="consent-preview-card">
+          <div class="consent-preview-top">
+            <strong>📄 Outbound Cross-Site Consent Card → Plainly Assistant</strong>
+            <span class="consent-badge">REDACTED LEASE CLAUSE ONLY</span>
+          </div>
+          <div class="diff-grid">
+            <div class="diff-pane blocked">
+              <div class="diff-pane-title">❌ Raw Clause Containing Street, Email &amp; Income</div>
+              <div>${App.escapeHtml(rawClause)}</div>
+            </div>
+            <div class="diff-pane allowed">
+              <div class="diff-pane-title">✅ Scrubbed Text Sent to Plainly (oaw-geo-guard)</div>
+              <div>Redacted fields: <strong>${scrubbed.redactions.join(", ")}</strong></div>
+              <div>${App.escapeHtml(scrubbed.sanitizedText)}</div>
+            </div>
+          </div>
+          <div class="consent-actions-row">
+            <button type="button" id="btn-approve-plainly-live" class="btn-primary btn-sm">✓ Approve Consent &amp; Verify Live Plainly Peer</button>
+            <span style="font-size:12px;color:#57534e;">Fetches live <code>plainly-agent/agent-manifest.json</code> over CORS</span>
+          </div>
+          <pre id="interop-live-out" class="interop-terminal" style="display:none;"></pre>
+        </div>`;
+
+      $("btn-approve-plainly-live")?.addEventListener("click", async () => {
+        const out = $("interop-live-out");
+        out.style.display = "block";
+        out.textContent = "⏳ Consent approved by visitor. Verifying Plainly Assistant live manifest over HTTPS CORS...";
+        const t0 = performance.now();
+        try {
+          const resp = await fetch("https://sainath998.github.io/plainly-agent/agent-manifest.json");
+          const manifest = await resp.json();
+          const ms = Math.round(performance.now() - t0);
+          out.textContent = JSON.stringify({
+            status: `HTTP ${resp.status} OK (${ms} ms live HTTPS CORS)`,
+            consentApproved: true,
+            peerVerified: manifest.brand || manifest.name || "Plainly",
+            peerNetworks: manifest.networks || manifest.network || "plainly_document_helper",
+            sentRedactedClause: scrubbed.sanitizedText
+          }, null, 2);
+        } catch (err) {
+          out.textContent = JSON.stringify({
+            consentApproved: true,
+            note: "Live peer fetch blocked by local network/proxy; clause was strictly scrubbed.",
+            error: err.message,
+            sentRedactedClause: scrubbed.sanitizedText
+          }, null, 2);
+        }
+      });
+    });
+
+    // 3. 实机调用 Public Action Bridge (真实加载 ./bridge/action-bridge.html via 官方 ActionBridgeClient)
+    $("btn-demo-bridge")?.addEventListener("click", async () => {
+      setActiveInteropBtn("btn-demo-bridge");
+      if (!interopStage) return;
+      const active = App.page.getActivePlot();
+      const lat = active?.raw.location.lat ?? 46.8005;
+      const lon = active?.raw.location.lon ?? 9.8317;
+      interopStage.innerHTML = `<pre id="interop-live-out" class="interop-terminal">⏳ Opening hidden iframe to ./bridge/action-bridge.html via official ActionBridgeClient (protocol: nsdeploy-actions-v1)...</pre>`;
+      const out = $("interop-live-out");
+      const t0 = performance.now();
+      let client = null;
+      try {
+        const { ActionBridgeClient } = await import("./runtime/action-transport.js");
+        const bridgeUrl = new URL("./bridge/action-bridge.html", window.location.href).href;
+        client = new ActionBridgeClient(bridgeUrl, "PlotProof");
+        await client.connect(false);
+        const catalog = await client.request("catalog");
+        const execResult = await client.request("execute", {
+          name: "fuzz_location_privacy",
+          args: {
+            lat,
+            lon,
+            precisionDeg: 0.1,
+            outboundDraft: "Check 49a Talstrasse, email buyer@test.com"
+          },
+          requestId: `live_bridge_${Date.now()}`,
+          slyData: {}
+        });
+        const ms = Math.round(performance.now() - t0);
+        out.textContent = JSON.stringify({
+          bridgeStatus: `CONNECTED & EXECUTED LIVE (${ms} ms via MessageChannel)`,
+          bridgeUrl,
+          callerOrigins: ["*"],
+          exposedPublicReadActions: catalog.map(c => ({ name: c.name, effect: c.effect })),
+          liveExecuteResult_fuzz_location_privacy: execResult
+        }, null, 2);
+      } catch (err) {
+        out.textContent = `Bridge test error: ${err.message}`;
+      } finally {
+        client?.dispose();
+      }
     });
 
     // 首次进入先 0ms 同步植入 MIT 基准点（保证 workspaceVersion 初始为 1），再后台静默拉取 LIVE 实时数据

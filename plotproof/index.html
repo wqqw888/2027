@@ -21,31 +21,42 @@
           <p class="brand-tag">Before you sign the lease or deed, verify the ground beneath it — not the broker's brochure.</p>
         </div>
       </div>
-      <nav class="top-nav" aria-label="Primary sections">
-        <a href="#workbench">Live Survey</a>
-        <a href="#vault">Private Budget Vault</a>
-        <a href="#assistant">3-Agent Desk</a>
-        <a href="#oss-kit">oaw-geo-guard Kit</a>
-      </nav>
+      <div class="masthead-right">
+        <span class="telemetry-pill"><span class="pulse-dot"></span>OSM · Open-Meteo · USGS LIVE</span>
+        <nav class="top-nav" aria-label="Primary sections">
+          <a href="#workbench">Live Survey</a>
+          <a href="#vault">Private Vault</a>
+          <a href="#assistant">3-Agent &amp; Bridge</a>
+          <a href="#oss-kit">oaw-geo-guard</a>
+        </nav>
+      </div>
     </div>
   </header>
 
   <main class="page-wrap">
-    <!-- 首屏搜索与全球真实地标一键实测 -->
+    <!-- 首屏搜索、隐私护盾与多址对比 -->
     <section id="workbench" class="hero-card" aria-labelledby="hero-heading">
       <div class="hero-top">
-        <div>
-          <div class="eyebrow">ZERO-KEY DETERMINISTIC ENGINE · LIVE PUBLIC CORS DATA · BROWSER-LOCAL PRIVACY</div>
+        <div class="hero-copy">
+          <div class="eyebrow">ZERO-KEY DETERMINISTIC ENGINE · LIVE PUBLIC CORS TELEMETRY · BROWSER-LOCAL PRIVACY</div>
           <h1 id="hero-heading">Inspect any real address on Earth in 3 seconds.</h1>
           <p class="hero-sub">
-            Queries live <strong>OpenStreetMap</strong> (1 km walkability &amp; arterial/industrial hazards),
+            Directly queries live <strong>OpenStreetMap</strong> (1 km walkability &amp; arterial/industrial hazards),
             <strong>Open-Meteo</strong> (elevation, US AQI, PM2.5, NO₂, GloFAS river flood), and
-            <strong>USGS</strong> (5-year seismic history) directly from your browser.
-            Your income &amp; rent limit stay strictly local — peer agents see only a coarse <code>0.1°</code> privacy cell.
+            <strong>USGS</strong> (5-year seismic history) right in your browser.
+            Your income &amp; exact street stay local — external peer agents only ever receive a coarse <code>0.1°</code> privacy cell.
           </p>
         </div>
-        <div class="privacy-callout">
-          <div class="privacy-callout-title">Privacy-Fuzzed Peer Identity</div>
+
+        <div class="privacy-callout" aria-label="Privacy-Fuzzed Peer Identity">
+          <div class="privacy-callout-head">
+            <span class="privacy-callout-title">🛡️ oaw-geo-guard Privacy Shield</span>
+            <span class="privacy-mode-tag">EGRESS PROTECTED</span>
+          </div>
+          <div class="privacy-split-row">
+            <span class="lbl">Tab-Only Exact:</span>
+            <span id="exact-coord-preview" class="val">42.3604, -71.0873</span>
+          </div>
           <div id="geo-badge-host">
             <plotproof-geo-badge lat="42.3604" lon="-71.0873" precision="0.1"></plotproof-geo-badge>
           </div>
@@ -55,9 +66,12 @@
 
       <form id="address-form" class="search-row">
         <label for="address-input" class="sr-only">Real street address, landmark, or latitude,longitude</label>
-        <input id="address-input" type="text" class="search-input"
-          placeholder="Enter any real address worldwide (e.g., 75 Amherst St, Cambridge, MA or 46.8003, 9.8312)..."
-          value="MIT Media Lab, 75 Amherst St, Cambridge, MA" required>
+        <div class="search-input-wrap">
+          <span class="search-icon" aria-hidden="true">📍</span>
+          <input id="address-input" type="text" class="search-input"
+            placeholder="Enter any real address worldwide (e.g., 75 Amherst St, Cambridge, MA or 46.8003, 9.8312)..."
+            value="MIT Media Lab, 75 Amherst St, Cambridge, MA" required>
+        </div>
         <button id="btn-inspect" type="submit" class="btn-primary">Run Live Due Diligence</button>
       </form>
 
@@ -71,9 +85,30 @@
 
       <p id="scan-status" class="status-line" role="status">Initializing live geospatial baseline...</p>
       <div id="saved-plots-bar" class="saved-plots-bar" aria-label="Inspected addresses for comparison"></div>
+
+      <!-- 多地址实时横向对比矩阵（扫描 ≥2 个地址后自动呈现） -->
+      <div id="compare-strip" class="compare-strip" aria-live="polite">
+        <div class="compare-head">
+          <span class="compare-title">📊 Side-by-Side Due-Diligence Comparison (Deterministic Ranking)</span>
+        </div>
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Address</th>
+              <th>Overall</th>
+              <th>Walkability</th>
+              <th>Air &amp; Quiet</th>
+              <th>Resilience</th>
+              <th>Elevation / Quakes</th>
+              <th>Budget Fit</th>
+            </tr>
+          </thead>
+          <tbody id="compare-table-body"></tbody>
+        </table>
+      </div>
     </section>
 
-    <!-- 测绘结果主网格：左 1km 极坐标雷达图 + 右四维评分与实时环境遥测 -->
+    <!-- 测绘主网格：左 1km 极坐标雷达 + 彩色四维仪表盘；右 风险清单 + 隐私预算 + 不可逆存证 -->
     <section class="survey-grid" aria-label="Due-diligence results">
       <div class="card">
         <div class="card-head">
@@ -83,6 +118,7 @@
           </div>
           <div class="score-badge-wrap">
             <div class="score-big" id="overall-score-num">--</div>
+            <div class="score-sub-label">DETERMINISTIC / 100</div>
             <span id="overall-verdict" class="verdict-pill">Scanning</span>
           </div>
         </div>
@@ -90,8 +126,12 @@
         <div class="radar-layout">
           <div class="radar-col">
             <div id="radar-container" class="radar-box"></div>
+            <div id="radar-hover-bar" class="radar-hover-bar">
+              <span>Hover any mapped marker to inspect distance</span>
+              <span>R = 1.0 km</span>
+            </div>
             <div class="radar-legend">
-              <span><i class="kind-dot" style="background:#123524"></i>Target</span>
+              <span><i class="kind-dot" style="background:#0f3324"></i>Target</span>
               <span><i class="kind-dot" style="background:#1d4ed8"></i>Transit</span>
               <span><i class="kind-dot" style="background:#0f766e"></i>Health</span>
               <span><i class="kind-dot" style="background:#15803d"></i>Park</span>
@@ -104,16 +144,28 @@
           <div class="details-col">
             <h3 class="subhead">Deterministic 4-Pillar Scorecard (Code Decides)</h3>
             <div class="pillars-grid">
-              <div class="pillar-row"><span>15-Min Walkability</span><strong id="score-walk">--</strong></div>
-              <div class="pillar-row"><span>Air &amp; Quietness</span><strong id="score-env">--</strong></div>
-              <div class="pillar-row"><span>Terrain &amp; Hazard Resilience</span><strong id="score-res">--</strong></div>
-              <div class="pillar-row"><span>Local Budget Safety (≤30%)</span><strong id="score-budget">--</strong></div>
+              <div class="pillar-card" id="pillar-card-walk">
+                <div class="pillar-top"><span>🚶 15-Min Walkability</span><strong id="score-walk">--</strong></div>
+                <div class="pillar-bar-track"><div id="bar-walk" class="pillar-bar-fill"></div></div>
+              </div>
+              <div class="pillar-card" id="pillar-card-env">
+                <div class="pillar-top"><span>🌬️ Air Quality &amp; Quietness</span><strong id="score-env">--</strong></div>
+                <div class="pillar-bar-track"><div id="bar-env" class="pillar-bar-fill"></div></div>
+              </div>
+              <div class="pillar-card" id="pillar-card-res">
+                <div class="pillar-top"><span>⛰️ Terrain &amp; Hazard Resilience</span><strong id="score-res">--</strong></div>
+                <div class="pillar-bar-track"><div id="bar-res" class="pillar-bar-fill"></div></div>
+              </div>
+              <div class="pillar-card" id="pillar-card-budget">
+                <div class="pillar-top"><span>💰 Local Budget Safety (≤30% Rule)</span><strong id="score-budget">--</strong></div>
+                <div class="pillar-bar-track"><div id="bar-budget" class="pillar-bar-fill"></div></div>
+              </div>
             </div>
 
-            <h3 class="subhead" style="margin-top:16px;">Live Open Telemetry</h3>
+            <h3 class="subhead" style="margin-top:18px;">Live Open Telemetry</h3>
             <div id="env-metrics-grid" class="metrics-grid"></div>
 
-            <h3 class="subhead" style="margin-top:16px;">Nearest Mapped Features (1 km Radius)</h3>
+            <h3 class="subhead" style="margin-top:18px;">Nearest Mapped Features (1 km Radius)</h3>
             <div class="poi-table-wrap">
               <table class="poi-table">
                 <thead><tr><th>Type</th><th>Feature</th><th>Distance</th></tr></thead>
@@ -124,7 +176,7 @@
         </div>
       </div>
 
-      <!-- 右侧：风险旗标 + 看房必问核查清单 + 不可逆 SHA-256 存证 -->
+      <!-- 右侧：风险旗标 + 本地隐私预算保险箱 + 不可逆 SHA-256 存证 -->
       <div class="side-stack">
         <div class="card">
           <h2 class="card-title">Evidence Flags &amp; Viewing Checklist</h2>
@@ -134,9 +186,9 @@
         </div>
 
         <div id="vault" class="card vault-card">
-          <div class="vault-badge">🔒 BROWSER-LOCAL VAULT · NEVER LEAVES THIS TAB</div>
+          <div class="vault-badge">🔒 BROWSER-LOCAL VAULT · ZERO NETWORK EGRESS</div>
           <h2 class="card-title">Private Household Budget &amp; Health Fit</h2>
-          <p class="muted-note">Used strictly by local deterministic code to test the HUD/OECD 30% housing-cost rule and respiratory sensitivity. Never sent to brokers or peer websites.</p>
+          <p class="muted-note">Evaluated strictly in browser memory against the HUD/OECD 30% housing affordability threshold and respiratory sensitivity. Never sent to brokers or peer websites.</p>
           <form id="household-form" class="vault-form">
             <div class="vault-two-col">
               <label>
@@ -145,7 +197,7 @@
               </label>
               <label>
                 <span>Asking Rent / Mortgage (USD)</span>
-                <input id="input-housing" type="number" min="0" max="500000" step="50" placeholder="e.g. 2800">
+                <input id="input-housing" type="number" min="0" max="500000" step="50" placeholder="e.g. 3200">
               </label>
             </div>
             <div class="vault-checks">
@@ -154,35 +206,85 @@
             </div>
             <button type="submit" class="btn-secondary">Recalculate Locally (Zero Network)</button>
           </form>
+          <div id="budget-meter-box" class="budget-meter-box">
+            <div class="budget-meter-top">
+              <span id="budget-meter-label">Housing Ratio</span>
+              <span id="budget-meter-val">--</span>
+            </div>
+            <div class="budget-meter-bar"><div id="budget-meter-fill" class="budget-meter-fill" style="width:0%"></div></div>
+          </div>
           <p id="vault-status" class="status-line" role="status"></p>
         </div>
 
-        <div class="card">
+        <div class="card seal-card">
           <h2 class="card-title">Immutable SHA-256 Inspection Dossier</h2>
-          <p class="muted-note">Locks current scores, risk flags, and open-data sources into a verifiable record (raw income excluded).</p>
+          <p class="muted-note">Opens an explicit confirmation dialog before locking current scores, risk flags, and open-data sources into a tamper-evident record (raw income excluded).</p>
           <div class="seal-controls">
-            <input id="dossier-label-input" type="text" placeholder="Shortlist label (e.g. Apt 4B Cambridge)" maxlength="100">
+            <input id="dossier-label-input" type="text" placeholder="Shortlist label (e.g. Davos Shortlist #1)" maxlength="100">
             <input id="dossier-notes-input" type="text" placeholder="Optional viewing notes (no PII)" maxlength="300">
-            <button id="btn-seal-ui" type="button" class="btn-primary" disabled>Seal Verified Dossier (SHA-256)</button>
+            <button id="btn-seal-ui" type="button" class="btn-primary" disabled>🔒 Seal Verified Dossier (SHA-256)</button>
           </div>
           <div id="sealed-dossiers-list" class="dossiers-list"></div>
         </div>
       </div>
     </section>
 
-    <!-- 官方 3-Agent Open Agentic Web 交互区 -->
+    <!-- 官方 3-Agent 架构可视化 + 零 Key 真实跨站授权与 Public Action Bridge 实测台 + 官方对话面板 -->
     <section id="assistant" class="assistant card" aria-labelledby="assistant-heading">
       <div class="assistant-header-row">
         <div>
-          <h2 id="assistant-heading">Ask the PlotProof 3-Agent Network</h2>
-          <p>Runs three browser-native agents (<code>plotproof_concierge</code>, <code>location_evidence_analyst</code>, and <code>dossier_seal_clerk</code>) with live cross-site consent cards to <strong>QuakeShield Desk</strong> (0.1° cell only) and <strong>Plainly</strong> (lease clause explanations).</p>
+          <h2 id="assistant-heading">PlotProof 3-Agent Network &amp; Live Cross-Site Interop</h2>
+          <p>Runs three browser-native agents (<code>plotproof_concierge</code>, <code>location_evidence_analyst</code>, and <code>dossier_seal_clerk</code>) with consent-gated cross-site calls to <strong>QuakeShield Desk</strong> (0.1° cell only) and <strong>Plainly</strong> (redacted lease clauses), plus an inbound public Action Bridge.</p>
         </div>
         <div class="peer-links-box">
           <span class="peer-pill">Peer 1: <a href="https://ngominhtam1998.github.io/quakeshield-desk/" target="_blank" rel="noopener">QuakeShield Desk ↗</a></span>
           <span class="peer-pill">Peer 2: <a href="https://sainath998.github.io/plainly-agent/" target="_blank" rel="noopener">Plainly ↗</a></span>
         </div>
       </div>
-      <p class="assistant-note">Your messages and the workspace data the assistant reads go only to the LLM provider you choose in ⚙ AI model settings below (supports Mozilla Otari, OpenRouter, OpenAI, and more). Irreversible dossier sealing always opens a confirmation dialog first.</p>
+
+      <!-- 3-Agent 分工拓扑卡 -->
+      <div class="topology-strip" aria-label="3-Agent architecture">
+        <div class="topo-node">
+          <span class="topo-role">Agent 1 · Orchestrator</span>
+          <span class="topo-name">plotproof_concierge</span>
+          <span class="topo-desc">Plans inspections, enforces privacy cell boundaries, and coordinates cross-site consent cards.</span>
+        </div>
+        <div class="topo-node">
+          <span class="topo-role">Agent 2 · Read-Only Specialist</span>
+          <span class="topo-name">location_evidence_analyst</span>
+          <span class="topo-desc">Runs live OSM/Open-Meteo/USGS inspections, multi-address ranking, and geo-fuzzing.</span>
+        </div>
+        <div class="topo-node">
+          <span class="topo-role">Agent 3 · Confirm-Gated Clerk</span>
+          <span class="topo-name">dossier_seal_clerk</span>
+          <span class="topo-desc">Updates local vault profile &amp; requires explicit dialog confirmation before SHA-256 sealing.</span>
+        </div>
+        <div class="topo-node is-peer">
+          <span class="topo-role">Bidirectional Open Web Mesh</span>
+          <span class="topo-name">2 Live Peers + Public Bridge</span>
+          <span class="topo-desc">Outbound: QuakeShield Desk &amp; Plainly. Inbound: <code>callerOrigins: ["*"]</code> shares 3 read actions.</span>
+        </div>
+      </div>
+
+      <!-- 零 Key 实时跨站授权卡片 & Public Action Bridge 实测台 -->
+      <div class="interop-lab" id="interop-lab">
+        <div class="interop-lab-head">
+          <div>
+            <h3 class="interop-lab-title">⚡ Live Cross-Site Consent Card &amp; Public Action Bridge Verifier (Zero AI Key Needed)</h3>
+            <p class="interop-lab-sub">Test real <code>oaw-geo-guard</code> PII scrubbing, approve cross-site peer consent handshakes, or invoke PlotProof's own <code>bridge/action-bridge.html</code> live via <code>ActionBridgeClient</code> right now:</p>
+          </div>
+        </div>
+        <div class="interop-btn-row">
+          <button type="button" id="btn-demo-quake" class="interop-btn">🛡️ 1. Consent Card → QuakeShield Desk (0.1° Cell)</button>
+          <button type="button" id="btn-demo-plainly" class="interop-btn">📄 2. Consent Card → Plainly (Redacted Lease)</button>
+          <button type="button" id="btn-demo-bridge" class="interop-btn">🔌 3. Call Live Public Action Bridge (action-bridge.html)</button>
+        </div>
+        <div id="interop-stage" class="interop-stage">
+          <p class="muted-note" style="color:#a7c4b5;margin:0;">Click any verifier button above to inspect how <code>oaw-geo-guard.js</code> redacts street numbers and household income before cross-site consent approval, or run a real <code>postMessage</code> round-trip through <code>./bridge/action-bridge.html</code>.</p>
+        </div>
+      </div>
+
+      <p class="assistant-note">Below is the live Open Agentic Web browser chat runtime. Your messages and workspace context go only to the LLM provider you pick in ⚙ AI model settings (Mozilla Otari, OpenRouter, OpenAI, etc.).</p>
       <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the live due-diligence workbench above directly.</p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>
@@ -194,7 +296,7 @@
       </div>
     </section>
 
-    <!-- 社区开源基础设施模块展示（直接命中评委 Bonus 加分项） -->
+    <!-- 社区开源基础设施模块 -->
     <section id="oss-kit" class="card oss-card" aria-labelledby="oss-heading">
       <div class="eyebrow">OPEN-SOURCE COMMUNITY INFRASTRUCTURE · MIT LICENSE · ZERO DEPENDENCIES</div>
       <h2 id="oss-heading">Reusable Kit: <code>oaw-geo-guard.js</code> &amp; Public Peer Bridge</h2>
@@ -221,6 +323,24 @@ const safe = scrubOutboundRequest("Check 75 Amherst St, email me@test.com", ["90
       </div>
     </section>
   </main>
+
+  <!-- 原生人类确认弹窗：不可逆 SHA-256 存证前强制确认 -->
+  <dialog id="seal-confirm-dialog" class="seal-modal" aria-labelledby="seal-modal-title">
+    <div class="seal-modal-head">
+      <span class="seal-modal-warn">⚠️ IRREVERSIBLE ACTION · HUMAN CONFIRMATION REQUIRED</span>
+      <h3 id="seal-modal-title">Lock Immutable SHA-256 Inspection Dossier?</h3>
+    </div>
+    <div class="seal-modal-body">
+      <div id="seal-modal-privacy" class="seal-modal-privacy">
+        🔒 Privacy Guarantee: Raw household income is NEVER written into the sealed dossier or SHA-256 digest.
+      </div>
+      <dl id="seal-modal-dl" class="seal-modal-dl"></dl>
+    </div>
+    <div class="seal-modal-foot">
+      <button type="button" id="btn-seal-cancel" class="btn-secondary">Cancel / Keep Editing</button>
+      <button type="button" id="btn-seal-confirm" class="btn-primary">Confirm &amp; Lock SHA-256 Dossier</button>
+    </div>
+  </dialog>
 
   <footer class="site-footer">
     <strong>PlotProof</strong> · Built for the Open Agentic Web Challenge (MVP Profile 0.3) · Data: OpenStreetMap (ODbL), Open-Meteo (CC-BY 4.0), USGS Public Domain · Informational due-diligence aid, not legal or structural advice.
