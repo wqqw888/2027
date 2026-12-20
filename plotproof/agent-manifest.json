@@ -1,0 +1,90 @@
+{
+  "brand": "PlotProof — Open Address & Living Due-Diligence Workbench",
+  "networks": [
+    {
+      "name": "plotproof_desk",
+      "front_man": "plotproof_concierge",
+      "hocon": "./plotproof_desk.network.json",
+      "description": "Verify any real address worldwide before signing a lease or deed using live OpenStreetMap, Open-Meteo, and USGS data, keep your household budget strictly browser-local, consult peer agents with privacy-fuzzed grid cells, and seal SHA-256 inspection dossiers.",
+      "tags": [
+        "open-agentic-web",
+        "real-estate-diligence",
+        "geospatial",
+        "privacy-preserving",
+        "cross-site-interop"
+      ],
+      "sample_queries": [
+        "Inspect MIT Media Lab in Cambridge and tell me its walkability, air quality, and nearby noise risks.",
+        "Compare Davos Congress Centre in Switzerland against Shinjuku in Tokyo and show which has stronger disaster resilience.",
+        "My net monthly income is $9,000 and asking rent is $3,200, and someone in our household has asthma. Update my local profile and check budget safety.",
+        "Prepare a privacy-fuzzed 0.1-degree cell for this address and ask QuakeShield Desk for a multi-hazard readiness check.",
+        "Ask Plainly to explain what a non-refundable security deposit waiver clause in a lease means in plain words.",
+        "Seal a verified SHA-256 inspection dossier for the active address labeled 'Cambridge Shortlist #1'.",
+        "Can you contact the landlord for me or run an official legal title search?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://ngominhtam1998.github.io",
+    "https://sainath998.github.io"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only explicitly approved live peer origins (QuakeShield Desk and Plainly) after visitor consent, sending only oaw-geo-guard fuzzed grid cells or redacted clause text."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "plotproof_desk",
+    "front_man": "plotproof_concierge",
+    "available": false,
+    "reason": "Static browser-native Open Agentic Website hosted over HTTPS with public CORS action bridge."
+  },
+  "theme": {
+    "primary": "#123524"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "plotproof_desk",
+        "front_man": "plotproof_concierge",
+        "aliases": [
+          "plotproof_desk",
+          "plotproof_concierge"
+        ],
+        "url": "plotproof_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_workspace_state",
+      "inspect_address",
+      "fuzz_location_privacy",
+      "compare_saved_plots",
+      "set_household_profile",
+      "seal_diligence_dossier"
+    ]
+  }
+}

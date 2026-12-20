@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "plotproof_desk",
+  "front_man": "plotproof_concierge",
+  "available": false,
+  "reason": "Static browser-native Open Agentic Website hosted over HTTPS with public CORS action bridge."
+}
