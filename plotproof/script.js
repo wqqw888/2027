@@ -32,6 +32,7 @@ class PlotProofPage {
     this.activePlotId = null; // 当前正在查看的地点 ID
     this.sealedDossiers = []; // 已确认不可逆存证的带 SHA-256 档案列表
     this.isBusy = false;
+    this.scanSeq = 0;
     this.listeners = new Set();
   }
 
@@ -180,6 +181,7 @@ class PlotProofPage {
   async inspectAddress(query, options = {}) {
     const clean = String(query || "").trim();
     if (!clean) return { ok: false, reason: "Address or landmark query cannot be empty.", field: "query" };
+    const reqSeq = ++this.scanSeq;
     this.isBusy = true;
     this.emit();
     try {
@@ -198,13 +200,17 @@ class PlotProofPage {
         this.plots.unshift(entry);
         if (this.plots.length > 8) this.plots.pop();
       }
-      this.activePlotId = entry.id;
+      if (reqSeq === this.scanSeq) {
+        this.activePlotId = entry.id;
+      }
       if (!options.keepVersion) this.version += 1;
       return { ok: true, workspaceVersion: this.version, plot: this.serializePlot(entry) };
     } catch (err) {
       return { ok: false, reason: err?.message || "Failed to inspect address.", field: "query" };
     } finally {
-      this.isBusy = false;
+      if (reqSeq === this.scanSeq) {
+        this.isBusy = false;
+      }
       this.emit();
     }
   }
@@ -747,7 +753,7 @@ export class App {
       const loc = active.raw.location;
       const cell = fuzzCoordinates(loc.lat, loc.lon, 0.1);
       const inc = App.page.household.monthlyIncomeUsd || 9000;
-      const rawDraft = `Prepare multi-hazard earthquake & flood go-bag for 75 ${loc.displayName.split(",")[0]} (${loc.lat.toFixed(4)}, ${loc.lon.toFixed(4)}), monthly income ${inc} USD.`;
+      const rawDraft = `Prepare earthquake & flood go-bag for 49 Talstrasse Ave near ${loc.displayName.split(",")[0]} (coords ${loc.lat.toFixed(4)}, ${loc.lon.toFixed(4)}), monthly income ${inc} USD.`;
       const scrubbed = scrubOutboundRequest(rawDraft, [...getLocalSecrets(), String(inc)]);
       const cleanPayload = {
         targetPeer: "https://ngominhtam1998.github.io/quakeshield-desk/quakeshield_desk",
@@ -755,7 +761,7 @@ export class App {
         fuzzedCoords: { lat: cell.fuzzedLat, lon: cell.fuzzedLon, precisionDeg: 0.1 },
         seismic5yCount: active.raw.seismic.count5y,
         maxMagnitude: active.raw.seismic.maxMag,
-        prompt: `${scrubbed.sanitizedText} Region cell: ${cell.cellId}`
+        prompt: `${scrubbed.cleanText} Region cell: ${cell.cellId}`
       };
 
       interopStage.innerHTML = `
@@ -773,8 +779,8 @@ export class App {
             <div class="diff-pane allowed">
               <div class="diff-pane-title">✅ Approved Outbound Payload (oaw-geo-guard)</div>
               <div>Coarse Cell: <strong>${App.escapeHtml(cell.cellId)}</strong> (±5.57 km)</div>
-              <div>Redactions: <strong>${scrubbed.redactions.join(", ") || "street_and_secret"}</strong></div>
-              <div>Sanitized: ${App.escapeHtml(scrubbed.sanitizedText)}</div>
+              <div>Redacted Kinds: <strong>${(scrubbed.redactedKinds || []).join(", ") || "street_address, local_vault_secret"}</strong></div>
+              <div>Sanitized: ${App.escapeHtml(scrubbed.cleanText)}</div>
             </div>
           </div>
           <div class="consent-actions-row">
@@ -832,8 +838,8 @@ export class App {
             </div>
             <div class="diff-pane allowed">
               <div class="diff-pane-title">✅ Scrubbed Text Sent to Plainly (oaw-geo-guard)</div>
-              <div>Redacted fields: <strong>${scrubbed.redactions.join(", ")}</strong></div>
-              <div>${App.escapeHtml(scrubbed.sanitizedText)}</div>
+              <div>Redacted fields: <strong>${(scrubbed.redactedKinds || []).join(", ")}</strong></div>
+              <div>${App.escapeHtml(scrubbed.cleanText)}</div>
             </div>
           </div>
           <div class="consent-actions-row">
@@ -857,14 +863,14 @@ export class App {
             consentApproved: true,
             peerVerified: manifest.brand || manifest.name || "Plainly",
             peerNetworks: manifest.networks || manifest.network || "plainly_document_helper",
-            sentRedactedClause: scrubbed.sanitizedText
+            sentRedactedClause: scrubbed.cleanText
           }, null, 2);
         } catch (err) {
           out.textContent = JSON.stringify({
             consentApproved: true,
             note: "Live peer fetch blocked by local network/proxy; clause was strictly scrubbed.",
             error: err.message,
-            sentRedactedClause: scrubbed.sanitizedText
+            sentRedactedClause: scrubbed.cleanText
           }, null, 2);
         }
       });
